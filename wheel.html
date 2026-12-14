@@ -68,6 +68,18 @@
   .odds ul { list-style: none; margin-top: 8px; display: grid; gap: 4px; }
   .odds li { display: flex; justify-content: space-between; font-size: .92rem; color: rgba(255,255,255,.85); }
   .odds li b { color: #ffd43b; }
+  .nickbox { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 6px; text-align: center; }
+  .nickbox label { font-weight: 700; }
+  .nickbox small, .vbox small { color: rgba(255,255,255,.65); font-size: .8rem; }
+  .nickbox input, .vbox input {
+    width: 100%; font: inherit; font-size: 1.05rem; color: #fff; text-align: center; padding: 11px 16px; border-radius: 999px; outline: none;
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.28); color-scheme: dark;
+  }
+  .nickbox input:focus, .vbox input:focus { border-color: #ffd43b; }
+  .lbmsg { min-height: 1.2em; color: #fde68a; font-weight: 600; text-align: center; }
+  .who { font-weight: 700; color: #fff !important; font-size: .95rem; }
+  .vbox { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .vout { text-align: center; font-weight: 700; min-height: 1.2em; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -81,19 +93,36 @@
     <canvas id="cv"></canvas>
     <div class="hub"><img src="avatar.png" alt="PIKO"></div>
   </div>
+  <div class="nickbox" id="nickbox">
+    <label for="nick">Твій нік у Telegram</label>
+    <input id="nick" maxlength="33" placeholder="@твій_нік" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <small>Приз закріплюється за цим ніком — забрати його можна тільки з цього Telegram-акаунта</small>
+  </div>
   <button class="main" id="spin">🎰 Крутити!</button>
+  <div class="lbmsg" id="spin-msg"></div>
   <div class="result hidden" id="result">
     <div class="em" id="r-em"></div>
     <div class="tag hidden" id="r-tag">👑 ЛЕГЕНДАРНИЙ ПРИЗ</div>
     <b id="r-text"></b>
     <div class="claim hidden" id="r-claim">
-      <span>Зроби скріншот цього екрана і напиши мені в Telegram 👇</span>
+      <span>Зроби скріншот і напиши мені в Telegram <b>саме з акаунта <span id="r-nick2"></span></b> 👇</span>
       <a class="tg" href="https://t.me/piko_ua" target="_blank" rel="noopener">✈️ Написати в Telegram</a>
     </div>
+    <small id="r-nick" class="who"></small>
     <small id="r-date"></small>
     <small id="r-next"></small>
     <button class="sec" id="share">📤 Поділитись</button>
   </div>
+  <details class="odds" id="verify">
+    <summary>🔍 Перевірити виграш</summary>
+    <div class="vbox">
+      <small>Приз залежить тільки від ніка і дати, тож його не підробиш. Введи нік і дату зі скріншота:</small>
+      <input id="v-nick" maxlength="33" placeholder="@нік" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input id="v-date" type="date">
+      <button class="sec" id="v-go" type="button">Перевірити</button>
+      <div id="v-out" class="vout"></div>
+    </div>
+  </details>
   <details class="odds">
     <summary>📊 Шанси призів</summary>
     <ul id="odds"></ul>
@@ -101,6 +130,8 @@
   <div class="hint">Гра від PIKO · одна спроба на день</div>
 </main>
 <script>
+(() => {
+"use strict";
 const $ = id => document.getElementById(id);
 // weight = шанс у відсотках (разом 100)
 const PRIZES = [
@@ -122,7 +153,7 @@ const PRIZES = [
   { id: "fire", em: "🔥", short: "Вогонь", weight: 10, color: "#ff6b3d", text: "Сьогодні в тебе вогняний день — без лагів і дисконектів!" },
   { id: "tomorrow", em: "🐣", short: "Завтра", weight: 10, color: "#5c6b7a", text: "Сьогодні без призу… спробуй завтра 😅" },
 ];
-const DAY_KEY = "piko-wheel-day", RES_KEY = "piko-wheel-prize";
+const DAY_KEY = "piko-wheel-day", RES_KEY = "piko-wheel-prize", NICK_KEY = "piko-wheel-nick";
 // Час беремо з сервера (заголовок Date), щоб не можна було обдурити колесо, перевівши годинник на телефоні
 let timeOffset = 0;
 const now = () => Date.now() + timeOffset;
@@ -185,76 +216,74 @@ function timeToMidnight() {
   return `${h} год ${mi} хв`;
 }
 
-function showResult(p) {
-  $("r-em").textContent = p.em; $("r-text").textContent = p.text;
-  $("r-tag").classList.toggle("hidden", !p.legend);
-  $("r-claim").classList.toggle("hidden", !(p.legend || p.claim));
-  $("result").classList.toggle("legend", !!p.legend);
-  $("r-date").textContent = `📅 ${today()}`;
-  $("r-next").textContent = `Наступна спроба через ${timeToMidnight()}`;
-  $("result").classList.remove("hidden");
-  $("spin").disabled = true; $("spin").textContent = "✅ Сьогодні вже крутив";
-}
+const cleanNick = v => String(v || "").trim().replace(/^@+/, "").toLowerCase();
+const validNick = n => /^[a-z0-9_]{4,32}$/.test(n);
 
-// «Відбиток» пристрою на сьогодні: IP + екран + часовий пояс + дата.
-// В інкогніто чи іншому браузері на тому ж телефоні він той самий — і приз випаде той самий.
-let daySeed = null;
-async function getIp() {
-  for (const u of ["https://api.ipify.org?format=json", "https://api64.ipify.org?format=json"]) {
-    try {
-      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000);
-      const r = await fetch(u, { cache: "no-store", signal: ctl.signal });
-      const j = await r.json(); if (j && j.ip) return j.ip;
-    } catch (e) {}
-  }
-  return null;
-}
-async function makeSeed() {
-  try {
-    const ip = await getIp(); if (!ip || !crypto.subtle) return;
-    const sz = [screen.width, screen.height].sort((a, b) => a - b).join("x");
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-    const key = ["piko-wheel-v1", today(), ip, sz, devicePixelRatio, tz].join("|");
-    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)));
-    daySeed = ((h[0] << 24 >>> 0) + (h[1] << 16) + (h[2] << 8) + h[3]) / 4294967296; // 0…1
-  } catch (e) {}
-}
-
-function pick() {
-  let r = (daySeed ?? Math.random()) * TOTAL;
+// Приз = SHA-256(нік + дата). Не залежить від пристрою, тож його можна перевірити будь-коли.
+async function prizeFor(nick, date) {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`piko-wheel-v2|${date}|${nick}`)));
+  let r = ((h[0] << 24 >>> 0) + (h[1] << 16) + (h[2] << 8) + h[3]) / 4294967296 * TOTAL;
   for (const p of PRIZES) { if ((r -= p.weight) < 0) return p; }
   return PRIZES[PRIZES.length - 1];
 }
 
-function spin() {
+function showResult(p, nick, date) {
+  $("r-em").textContent = p.em; $("r-text").textContent = p.text;
+  $("r-tag").classList.toggle("hidden", !p.legend);
+  $("r-claim").classList.toggle("hidden", !(p.legend || p.claim));
+  $("result").classList.toggle("legend", !!p.legend);
+  $("r-nick").textContent = `👤 @${nick}`; $("r-nick2").textContent = `@${nick}`;
+  $("r-date").textContent = `📅 ${date}`;
+  $("r-next").textContent = `Наступна спроба через ${timeToMidnight()}`;
+  $("result").classList.remove("hidden"); $("nickbox").classList.add("hidden");
+  $("spin").disabled = true; $("spin").textContent = "✅ Сьогодні вже крутив";
+}
+
+async function spin() {
   if (spinning || (localStorage.getItem(DAY_KEY) === today() && localStorage.getItem(RES_KEY))) return;
-  spinning = true; $("spin").disabled = true;
-  const win = pick();
-  // запам'ятовуємо результат одразу, ще до кінця анімації — оновлення сторінки не дасть другої спроби
-  localStorage.setItem(DAY_KEY, today()); localStorage.setItem(RES_KEY, win.id);
-  // центр сектора під стрілкою, коли angle ≡ -mid (mod 2π)
+  const nick = cleanNick($("nick").value);
+  if (!validNick(nick)) { $("spin-msg").textContent = "Введи свій нік у Telegram (латиницею, від 4 символів) 🙂"; $("nick").focus(); return; }
+  if (!crypto.subtle) { $("spin-msg").textContent = "Твій браузер застарий для колеса 😔"; return; }
+  $("spin-msg").textContent = "";
+  spinning = true; $("spin").disabled = true; $("nick").disabled = true;
+  const date = today(), win = await prizeFor(nick, date);
+  // запам'ятовуємо одразу, ще до кінця анімації
+  localStorage.setItem(DAY_KEY, date); localStorage.setItem(RES_KEY, win.id); localStorage.setItem(NICK_KEY, nick);
   const jitter = (Math.random() - 0.5) * win.size * 0.7;
-  const target = -win.mid + jitter;
-  const base = angle % TAU;
+  const target = -win.mid + jitter, base = angle % TAU;
   let delta = target - base; while (delta < 0) delta += TAU;
   const total = delta + TAU * (5 + Math.floor(Math.random() * 3));
   const from = angle, dur = 4800, t0 = performance.now();
-  (function anim(now) {
-    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4);
+  (function anim(t) {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4);
     angle = from + total * e; drawWheel();
     if (k < 1) requestAnimationFrame(anim);
     else {
       spinning = false;
       if (navigator.vibrate) navigator.vibrate(win.legend ? [100, 60, 100, 60, 200] : 60);
-      showResult(win);
+      showResult(win, nick, date);
     }
   })(t0);
+}
+
+// Перевірка виграшу за ніком і датою
+async function verify() {
+  const nick = cleanNick($("v-nick").value), d = $("v-date").value;
+  if (!validNick(nick) || !d) { $("v-out").textContent = "Введи нік і дату"; return; }
+  const [y, m, dd] = d.split("-"), date = `${dd}.${m}.${y}`;
+  const p = await prizeFor(nick, date);
+  $("v-out").innerHTML = "";
+  const line = document.createElement("div");
+  line.textContent = `@${nick} · ${date} → ${p.em} ${p.text}`;
+  $("v-out").appendChild(line);
 }
 
 $("odds").innerHTML = PRIZES.slice().sort((a, b) => b.weight - a.weight)
   .map(p => `<li><span>${p.em} ${p.short.replace("\n", " ")}</span><b>${+p.weight.toFixed(2)}%</b></li>`).join("");
 
 $("spin").addEventListener("click", spin);
+$("nick").addEventListener("keydown", e => { if (e.key === "Enter") spin(); });
+$("v-go").addEventListener("click", verify);
 $("share").addEventListener("click", async () => {
   const p = PRIZES.find(x => x.id === localStorage.getItem(RES_KEY)) || PRIZES[0];
   const text = `Колесо фортуни PIKO сьогодні сказало: «${p.text}» ${p.em} А що випаде тобі? 👉`;
@@ -267,12 +296,16 @@ $("share").addEventListener("click", async () => {
 addEventListener("resize", drawWheel);
 
 drawWheel();
+$("nick").value = localStorage.getItem(NICK_KEY) ? "@" + localStorage.getItem(NICK_KEY) : "";
 $("spin").disabled = true; $("spin").textContent = "⏳ Секунду…";
-syncTime().then(makeSeed).then(() => {
-  const saved = localStorage.getItem(DAY_KEY) === today() && PRIZES.find(x => x.id === localStorage.getItem(RES_KEY));
-  if (saved) { angle = -saved.mid; drawWheel(); showResult(saved); }
-  else { $("spin").disabled = false; $("spin").textContent = "🎰 Крутити!"; }
+syncTime().then(async () => {
+  const [d, m, y] = today().split("."); $("v-date").value = `${y}-${m}-${d}`;
+  const nick = localStorage.getItem(NICK_KEY);
+  if (localStorage.getItem(DAY_KEY) === today() && localStorage.getItem(RES_KEY) && nick && crypto.subtle) {
+    const p = await prizeFor(nick, today()); angle = -p.mid; drawWheel(); showResult(p, nick, today());
+  } else { $("spin").disabled = false; $("spin").textContent = "🎰 Крутити!"; }
 });
+})();
 </script>
 </body>
 </html>
