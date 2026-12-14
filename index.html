@@ -141,7 +141,12 @@
   .tags span { padding: 6px 12px; border-radius: 999px; background: var(--border); font-size: .9rem; }
   ul.facts { list-style: none; display: flex; flex-direction: column; gap: 8px; color: var(--muted); }
   ul.facts b { color: var(--text); font-weight: 600; }
-  footer { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 8px; }
+  footer { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .views {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--border); color: var(--text); font-size: .95rem;
+  }
+  .views b { color: var(--accent); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -163,6 +168,7 @@ const ME = {
   // Розклад стрімів. Коли з'явиться — впиши, напр.: ["Понеділок", "20:00"], ["Середа", "20:00"]
   schedule: [],
   scheduleNote: "Зараз, на жаль, стрімити за розкладом неможливо через постійні відключення світла. Тому слідкуйте за новинами в Telegram-каналі або сповіщеннями на Twitch та YouTube.",
+  goatcounter: "piko",          // код статистики на goatcounter.com (порожньо — вимкнути лічильник)
   snow: true,                   // новорічні сніжинки: true — є, false — прибрати
   telegram: "piko_ua",          // Telegram-канал (для блоку новин)
   twitch: "piko_ua",            // основний нік на Twitch
@@ -263,7 +269,10 @@ document.getElementById("app").innerHTML = `
     <div class="tg-posts" id="tg-posts"></div>
   </section>
  </div>
-  <footer>© ${new Date().getFullYear()} ${esc(ME.name)}</footer>
+  <footer>
+    <div class="views hidden" id="views">👀 Переглядів сайту: <b id="views-count">—</b></div>
+    <div>© ${new Date().getFullYear()} ${esc(ME.name)}</div>
+  </footer>
 `;
 
 /* ---------- Стріми та відео ---------- */
@@ -397,6 +406,29 @@ function renderTelegram(posts) {
 
 loadStatus();
 setInterval(loadStatus, 2 * 60 * 1000); // сторінка сама перевіряє оновлення кожні 2 хв
+
+/* ---------- Лічильник переглядів (GoatCounter) ---------- */
+(function views() {
+  if (!ME.goatcounter || !online) return;
+  const base = `https://${ME.goatcounter}.goatcounter.com`;
+  const sc = document.createElement("script");
+  sc.async = true;
+  sc.src = "https://gc.zgo.at/count.js";
+  sc.dataset.goatcounter = `${base}/count`;
+  document.body.appendChild(sc);
+  async function show() {
+    try {
+      const r = await fetch(`${base}/counter/TOTAL.json`);
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d && d.count != null) {
+        document.getElementById("views-count").textContent = String(d.count).trim();
+        document.getElementById("views").classList.remove("hidden");
+      }
+    } catch (e) {}
+  }
+  setTimeout(show, 1500); // невелика пауза, щоб врахувати і цей перегляд
+})();
 
 /* ---------- Новорічні сніжинки ---------- */
 (function snow() {
