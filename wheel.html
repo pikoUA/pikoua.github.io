@@ -59,6 +59,15 @@
   .result b { font-size: 1.3rem; }
   .result small { color: rgba(255,255,255,.75); }
   .hint { color: rgba(255,255,255,.6); font-size: .85rem; text-align: center; }
+  .result.legend { background: linear-gradient(135deg, rgba(255,212,59,.35), rgba(255,140,0,.18)); border: 2px solid #ffd43b; box-shadow: 0 0 40px rgba(255,212,59,.45); }
+  .tag { font-weight: 900; letter-spacing: .06em; color: #3a2600; background: linear-gradient(135deg, #ffe066, #ffb300); padding: 5px 14px; border-radius: 999px; font-size: .9rem; }
+  .claim { display: flex; flex-direction: column; gap: 8px; align-items: center; font-size: .95rem; color: rgba(255,255,255,.9); }
+  .tg { display: inline-block; color: #fff; text-decoration: none; font-weight: 800; padding: 11px 22px; border-radius: 999px; background: #26A5E4; box-shadow: 0 6px 16px rgba(38,165,228,.4); }
+  .odds { width: 100%; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 10px 14px; }
+  .odds summary { cursor: pointer; font-weight: 700; }
+  .odds ul { list-style: none; margin-top: 8px; display: grid; gap: 4px; }
+  .odds li { display: flex; justify-content: space-between; font-size: .92rem; color: rgba(255,255,255,.85); }
+  .odds li b { color: #ffd43b; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -66,7 +75,7 @@
 <main>
   <a class="back" href="games.html"><img src="avatar.png" alt="">← Усі ігри</a>
   <h1>🎡 Колесо фортуни</h1>
-  <p class="sub">Крути раз на день — що тобі випаде сьогодні?</p>
+  <p class="sub">Крути раз на день — може, випаде головний приз? 👑</p>
   <div class="wheel-wrap">
     <div class="pointer"></div>
     <canvas id="cv"></canvas>
@@ -75,28 +84,50 @@
   <button class="main" id="spin">🎰 Крутити!</button>
   <div class="result hidden" id="result">
     <div class="em" id="r-em"></div>
+    <div class="tag hidden" id="r-tag">👑 ЛЕГЕНДАРНИЙ ПРИЗ</div>
     <b id="r-text"></b>
+    <div class="claim hidden" id="r-claim">
+      <span>Зроби скріншот цього екрана і напиши мені в Telegram 👇</span>
+      <a class="tg" href="https://t.me/piko_ua" target="_blank" rel="noopener">✈️ Написати в Telegram</a>
+    </div>
+    <small id="r-date"></small>
     <small id="r-next"></small>
     <button class="sec" id="share">📤 Поділитись</button>
   </div>
-  <div class="hint">Гра від PIKO · це просто для настрою, без справжніх призів 😉</div>
+  <details class="odds">
+    <summary>📊 Шанси призів</summary>
+    <ul id="odds"></ul>
+  </details>
+  <div class="hint">Гра від PIKO · одна спроба на день</div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
+// weight = шанс у відсотках (разом 100)
 const PRIZES = [
-  { em: "😎", short: "Модер", text: "Сьогодні ти модератор чату!", color: "#e0313b" },
-  { em: "💛", short: "Лайк", text: "Ти винен PIKO лайк під відео 😄", color: "#f2a516" },
-  { em: "🍀", short: "Удача", text: "Сьогодні всі катки — твої!", color: "#1fa971" },
-  { em: "🏆", short: "Глядач дня", text: "Ти — глядач дня!", color: "#2f80ed" },
-  { em: "🤗", short: "Обійми", text: "Віртуальні обійми від PIKO!", color: "#d63384" },
-  { em: "📺", short: "Стрім", text: "Твоє завдання — прийти на наступний стрім", color: "#9146ff" },
-  { em: "🔥", short: "Вогонь", text: "Сьогодні в тебе вогняний день — без лагів і дисконектів!", color: "#ff6b3d" },
-  { em: "🐣", short: "Завтра", text: "Сьогодні без призу… спробуй завтра 😅", color: "#5c6b7a" },
+  { id: "legend", em: "👑", short: "ГОЛОВНИЙ", weight: 5, color: "#ffc61a", legend: true,
+    text: "ТИ ВИГРАВ ГОЛОВНИЙ ПРИЗ! Можеш замовити гру на стрім на 1 годинку 🎮" },
+  { id: "money", em: "💵", short: "100.000$", weight: 20, color: "#16a34a", claim: true,
+    text: "Ти виграв гроші на Quant RP — 100.000$!" },
+  { id: "moder", em: "😎", short: "Модер", weight: 6.875, color: "#e0313b", text: "Сьогодні ти модератор чату!" },
+  { id: "art", em: "💥", short: "Артовод", weight: 10, color: "#64748b",
+    text: "Ти артовод — виграв 3 бої на арті!" },
+  { id: "like", em: "💛", short: "Лайк", weight: 6.875, color: "#f2a516", text: "Ти винен PIKO лайк під відео 😄" },
+  { id: "luck", em: "🍀", short: "Удача", weight: 6.875, color: "#1fa971", text: "Сьогодні ти знайдеш гроші!" },
+  { id: "quant", em: "🎭", short: "Квант РП", weight: 10, color: "#0ea5e9", claim: true,
+    text: "Квант РП майстер — придумай завдання для PIKO на Quant RP на 10–15 хвилинок!" },
+  { id: "viewer", em: "🏆", short: "Глядач дня", weight: 6.875, color: "#2f80ed", text: "Ти — глядач дня!" },
+  { id: "hug", em: "🤗", short: "Обійми", weight: 6.875, color: "#d63384", text: "Віртуальні обійми від PIKO!" },
+  { id: "stream", em: "📺", short: "Стрім", weight: 6.875, color: "#9146ff", text: "Твоє завдання — прийти на наступний стрім" },
+  { id: "fire", em: "🔥", short: "Вогонь", weight: 6.875, color: "#ff6b3d", text: "Сьогодні в тебе вогняний день — без лагів і дисконектів!" },
+  { id: "tomorrow", em: "🐣", short: "Завтра", weight: 6.875, color: "#5c6b7a", text: "Сьогодні без призу… спробуй завтра 😅" },
 ];
-const DAY_KEY = "piko-wheel-day", RES_KEY = "piko-wheel-res";
+const DAY_KEY = "piko-wheel-day", RES_KEY = "piko-wheel-prize";
 const today = () => new Date().toLocaleDateString("uk-UA");
 const cv = $("cv"), ctx = cv.getContext("2d");
-const n = PRIZES.length, seg = Math.PI * 2 / n;
+const TAU = Math.PI * 2, TOTAL = PRIZES.reduce((a, p) => a + p.weight, 0);
+// сектори: старт (від стрілки, за годинниковою) і ширина
+let acc = 0;
+PRIZES.forEach(p => { p.size = p.weight / TOTAL * TAU; p.start = acc; p.mid = acc + p.size / 2; acc += p.size; });
 let angle = 0, spinning = false;
 
 function drawWheel() {
@@ -105,22 +136,27 @@ function drawWheel() {
   const R = S / 2;
   ctx.clearRect(0, 0, S, S);
   ctx.save(); ctx.translate(R, R); ctx.rotate(angle);
-  PRIZES.forEach((p, i) => {
-    const a0 = -Math.PI / 2 - seg / 2 + i * seg;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, a0, a0 + seg); ctx.closePath();
+  for (const p of PRIZES) {
+    const a0 = -Math.PI / 2 + p.start;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, a0, a0 + p.size); ctx.closePath();
     const g = ctx.createRadialGradient(0, 0, R * 0.2, 0, 0, R);
-    g.addColorStop(0, p.color); g.addColorStop(1, shade(p.color, -30));
+    g.addColorStop(0, p.legend ? "#fff3b0" : p.color); g.addColorStop(1, shade(p.color, p.legend ? -10 : -30));
     ctx.fillStyle = g; ctx.fill();
     ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.save(); ctx.rotate(a0 + seg / 2);
-    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
-    ctx.font = `${R * 0.16}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-    ctx.translate(R * 0.74, 0); ctx.rotate(Math.PI / 2); ctx.fillText(p.em, 0, 0);
-    ctx.font = `800 ${R * 0.072}px system-ui, sans-serif`;
-    ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 4;
-    ctx.fillText(p.short, 0, R * 0.15);
+    // підпис уздовж радіуса
+    ctx.save(); ctx.rotate(a0 + p.size / 2);
+    ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
+    const big = p.size > 0.5;
+    ctx.textAlign = "center";
+    ctx.font = `${R * (big ? 0.13 : 0.1)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.fillText(p.em, R * 0.86, 0);
+    ctx.textAlign = "right";
+    ctx.font = `800 ${R * (p.legend ? 0.058 : 0.064)}px system-ui, sans-serif`;
+    ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 4;
+    ctx.fillStyle = p.legend ? "#5a3a00" : "#fff"; if (p.legend) ctx.shadowBlur = 0;
+    ctx.fillText(p.short, R * 0.76, 0);
     ctx.restore();
-  });
+  }
   ctx.restore();
 }
 function shade(hex, pct) {
@@ -134,43 +170,53 @@ function timeToMidnight() {
   return `${h} год ${mi} хв`;
 }
 
-function showResult(i) {
-  const p = PRIZES[i];
+function showResult(p) {
   $("r-em").textContent = p.em; $("r-text").textContent = p.text;
+  $("r-tag").classList.toggle("hidden", !p.legend);
+  $("r-claim").classList.toggle("hidden", !(p.legend || p.claim));
+  $("result").classList.toggle("legend", !!p.legend);
+  $("r-date").textContent = `📅 ${today()}`;
   $("r-next").textContent = `Наступна спроба через ${timeToMidnight()}`;
   $("result").classList.remove("hidden");
   $("spin").disabled = true; $("spin").textContent = "✅ Сьогодні вже крутив";
 }
 
+function pick() {
+  let r = Math.random() * TOTAL;
+  for (const p of PRIZES) { if ((r -= p.weight) < 0) return p; }
+  return PRIZES[PRIZES.length - 1];
+}
+
 function spin() {
-  if (spinning || localStorage.getItem(DAY_KEY) === today()) return;
+  if (spinning || (localStorage.getItem(DAY_KEY) === today() && localStorage.getItem(RES_KEY))) return;
   spinning = true; $("spin").disabled = true;
-  const win = Math.floor(Math.random() * n);
-  // сектор i зараз під стрілкою, коли angle ≡ -i*seg (mod 2π)
-  const jitter = (Math.random() - 0.5) * seg * 0.7;
-  const target = -win * seg + jitter;
-  const base = angle % (Math.PI * 2);
-  let delta = target - base; while (delta < 0) delta += Math.PI * 2;
-  const total = delta + Math.PI * 2 * (5 + Math.floor(Math.random() * 3));
+  const win = pick();
+  // центр сектора під стрілкою, коли angle ≡ -mid (mod 2π)
+  const jitter = (Math.random() - 0.5) * win.size * 0.7;
+  const target = -win.mid + jitter;
+  const base = angle % TAU;
+  let delta = target - base; while (delta < 0) delta += TAU;
+  const total = delta + TAU * (5 + Math.floor(Math.random() * 3));
   const from = angle, dur = 4800, t0 = performance.now();
-  let lastTick = 0;
   (function anim(now) {
     const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4);
     angle = from + total * e; drawWheel();
-    const tickN = Math.floor((angle + seg / 2) / seg);
-    if (tickN !== lastTick) { lastTick = tickN; if (navigator.vibrate && k < 0.9) navigator.vibrate(5); }
     if (k < 1) requestAnimationFrame(anim);
     else {
       spinning = false;
-      localStorage.setItem(DAY_KEY, today()); localStorage.setItem(RES_KEY, win);
+      localStorage.setItem(DAY_KEY, today()); localStorage.setItem(RES_KEY, win.id);
+      if (navigator.vibrate) navigator.vibrate(win.legend ? [100, 60, 100, 60, 200] : 60);
       showResult(win);
     }
   })(t0);
 }
 
+$("odds").innerHTML = PRIZES.slice().sort((a, b) => b.weight - a.weight)
+  .map(p => `<li><span>${p.em} ${p.short}</span><b>${+p.weight.toFixed(2)}%</b></li>`).join("");
+
 $("spin").addEventListener("click", spin);
 $("share").addEventListener("click", async () => {
-  const p = PRIZES[+localStorage.getItem(RES_KEY) || 0];
+  const p = PRIZES.find(x => x.id === localStorage.getItem(RES_KEY)) || PRIZES[0];
   const text = `Колесо фортуни PIKO сьогодні сказало: «${p.text}» ${p.em} А що випаде тобі? 👉`;
   const url = "https://pikoua.github.io/wheel.html";
   try {
@@ -180,10 +226,8 @@ $("share").addEventListener("click", async () => {
 });
 addEventListener("resize", drawWheel);
 
-if (localStorage.getItem(DAY_KEY) === today()) {
-  const i = +localStorage.getItem(RES_KEY) || 0;
-  angle = -i * seg; showResult(i);
-}
+const saved = localStorage.getItem(DAY_KEY) === today() && PRIZES.find(x => x.id === localStorage.getItem(RES_KEY));
+if (saved) { angle = -saved.mid; showResult(saved); }
 drawWheel();
 </script>
 </body>
