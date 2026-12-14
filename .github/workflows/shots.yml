@@ -3,7 +3,7 @@ on:
   push:
     branches: [screenshots-tmp]
 permissions:
-  contents: read
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -32,7 +32,8 @@ jobs:
           })();
           JS
           node shot.js && ls -la *.png
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: s/*.png
+      - name: Покласти скріншоти в гілку
+        run: |
+          git init -q out && cd out && git checkout -q -b shots-out && cp ../s/*.png . && git add . 
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -q -m shots
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots-out
