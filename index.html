@@ -405,27 +405,56 @@ setInterval(loadStatus, 2 * 60 * 1000); // сторінка сама перев�
   c.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10";
   document.body.appendChild(c);
   const ctx = c.getContext("2d");
+  const light = matchMedia("(prefers-color-scheme: light)");
+
+  // малюємо одну шестипроменеву сніжинку з гілочками в окремий шаблон
+  function makeSprite(color) {
+    const S = 64, sp = document.createElement("canvas");
+    sp.width = sp.height = S;
+    const g = sp.getContext("2d");
+    g.translate(S / 2, S / 2);
+    g.strokeStyle = color; g.lineCap = "round"; g.lineWidth = 3.2;
+    g.shadowColor = color; g.shadowBlur = 3;
+    for (let k = 0; k < 6; k++) {
+      g.beginPath();
+      g.moveTo(0, 0); g.lineTo(0, -28);                       // промінь
+      g.moveTo(0, -11); g.lineTo(-7, -18); g.moveTo(0, -11); g.lineTo(7, -18); // гілочки
+      g.moveTo(0, -19); g.lineTo(-5, -24); g.moveTo(0, -19); g.lineTo(5, -24);
+      g.stroke();
+      g.rotate(Math.PI / 3);
+    }
+    return sp;
+  }
+  let sprite = makeSprite(light.matches ? "rgb(140,170,210)" : "#ffffff");
+  light.addEventListener?.("change", () => { sprite = makeSprite(light.matches ? "rgb(140,170,210)" : "#ffffff"); });
+
   let w, h, flakes = [];
   const make = (top) => ({
-    x: Math.random() * w, y: top ? -10 : Math.random() * h,
-    r: 1 + Math.random() * 3, vy: 0.4 + Math.random() * 1.1,
-    drift: Math.random() * Math.PI * 2, o: 0.4 + Math.random() * 0.5,
+    x: Math.random() * w, y: top ? -20 : Math.random() * h,
+    size: 7 + Math.random() * 13, vy: 0.4 + Math.random() * 1.0,
+    drift: Math.random() * Math.PI * 2, rot: Math.random() * Math.PI,
+    vr: (Math.random() - 0.5) * 0.02, o: 0.45 + Math.random() * 0.5,
   });
   function resize() {
     const dpr = window.devicePixelRatio || 1;
     w = innerWidth; h = innerHeight;
     c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.min(120, Math.round(w * h / 9000));
+    const n = Math.min(70, Math.round(w * h / 16000));
     flakes = Array.from({ length: n }, () => make(false));
   }
   function tick() {
+    ctx.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
     ctx.clearRect(0, 0, w, h);
+    const dpr = window.devicePixelRatio || 1;
     for (const f of flakes) {
-      f.y += f.vy; f.drift += 0.01; f.x += Math.sin(f.drift) * 0.5;
-      if (f.y > h + 5) Object.assign(f, make(true));
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${matchMedia("(prefers-color-scheme: light)").matches ? "140,165,200" : "255,255,255"},${f.o})`; ctx.fill();
+      f.y += f.vy; f.drift += 0.01; f.x += Math.sin(f.drift) * 0.5; f.rot += f.vr;
+      if (f.y > h + 20) Object.assign(f, make(true));
+      ctx.setTransform(dpr, 0, 0, dpr, f.x * dpr, f.y * dpr);
+      ctx.rotate(f.rot);
+      ctx.globalAlpha = f.o;
+      ctx.drawImage(sprite, -f.size / 2, -f.size / 2, f.size, f.size);
     }
+    ctx.globalAlpha = 1;
     requestAnimationFrame(tick);
   }
   addEventListener("resize", resize);
