@@ -151,8 +151,21 @@ def twitch_followers(channel):
         return int(json.load(r)["data"]["user"]["followers"]["totalCount"])
 
 
-def youtube_subs(handle):
-    html = get(f"https://www.youtube.com/@{handle}")
+def twitch_followers_retry(channel):
+    return retry(twitch_followers, channel)
+
+
+def retry(fn, *args, tries=3):
+    for i in range(tries):
+        try:
+            return fn(*args)
+        except Exception:
+            if i == tries - 1:
+                raise
+
+
+def _youtube_subs_once(url):
+    html = get(url)
     for pat in (r'"subscriberCountText":\{"accessibility":\{"accessibilityData":\{"label":"([^"]+?) subscribers?"',
                 r'"subscriberCountText":\{"simpleText":"([^"]+?) subscribers?"',
                 r'"content":"([\d.,]+[KM]?) subscribers?"',
@@ -160,11 +173,25 @@ def youtube_subs(handle):
         m = re.search(pat, html)
         if m:
             return parse_count(m.group(1))
+    i = html.find("subscriber")
+    print(f"debug youtube: len={len(html)} snippet={html[max(0, i - 120):i + 40]!r}", file=sys.stderr)
     raise ValueError("youtube subscribers not found")
 
 
+def youtube_subs(handle):
+    urls = [f"https://www.youtube.com/@{handle}?hl=en&gl=US",
+            f"https://www.youtube.com/@{handle}/about?hl=en&gl=US",
+            f"https://www.youtube.com/@{handle}/videos?hl=en&gl=US"]
+    for u in urls:
+        try:
+            return retry(_youtube_subs_once, u, tries=2)
+        except Exception as e:
+            err = e
+    raise err
+
+
 def tiktok_followers(user):
-    html = get(f"https://www.tiktok.com/@{user}")
+    html = retry(get, f"https://www.tiktok.com/@{user}")
     m = re.search(r'"followerCount":(\d+)', html)
     if not m:
         raise ValueError("tiktok followerCount not found")
@@ -172,11 +199,18 @@ def tiktok_followers(user):
 
 
 def telegram_subs(channel):
-    html = get(f"https://t.me/{channel}")
-    m = re.search(r'<div class="tgme_page_extra">\s*([\d\s.,]+)\s*(?:subscribers|members)', html)
-    if not m:
-        raise ValueError("telegram subscribers not found")
-    return parse_count(m.group(1))
+    html = retry(get, f"https://t.me/{channel}")
+    m = re.search(r'<div class="tgme_page_extra">\s*([\d][\d\s.,]*)', html)
+    if m:
+        return parse_count(m.group(1))
+    # запасний варіант: превʼю каналу t.me/s/… (там число може бути скорочене: 1.2K)
+    html = retry(get, f"https://t.me/s/{channel}")
+    m = re.search(r'<span class="counter_value">([^<]+)</span>\s*<span class="counter_type">(?:subscribers|members|підписник)', html)
+    if m:
+        return parse_count(m.group(1))
+    i = html.find("counter")
+    print(f"debug telegram: len={len(html)} snippet={html[max(0, i - 80):i + 120]!r}", file=sys.stderr)
+    raise ValueError("telegram subscribers not found")
 
 
 def previous_followers():
@@ -191,7 +225,7 @@ def previous_followers():
 def followers():
     prev = previous_followers()
     res = {}
-    for key, fn, arg in ([(f"twitch:{ch}", twitch_followers, ch) for ch in TWITCH_CHANNELS] + [
+    for key, fn, arg in ([(f"twitch:{ch}", twitch_followers_retry, ch) for ch in TWITCH_CHANNELS] + [
             ("youtube", youtube_subs, YT_HANDLE),
             ("tiktok", tiktok_followers, TIKTOK),
             ("telegram", telegram_subs, TELEGRAM)]):
