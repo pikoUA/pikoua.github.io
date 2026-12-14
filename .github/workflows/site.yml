@@ -31,6 +31,15 @@ jobs:
           mkdir _site
           cp index.html avatar.png favicon.png apple-touch-icon.png _site/
           python3 scripts/update_status.py _site/status.json
+      - name: Перевірка джерел новин (тимчасово)
+        continue-on-error: true
+        run: |
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+          for u in https://feeds.ign.com/ign/news https://feeds.feedburner.com/ign/news https://www.gamespot.com/feeds/game-news https://www.polygon.com/rss/news/index.xml https://www.pcgamer.com/rss/; do
+            echo "=== $u"; curl -s -L -m 20 -A "$UA" -o /tmp/f.xml -w "%{http_code} %{content_type} %{size_download}\n" "$u"; grep -o "<item>" /tmp/f.xml | wc -l; grep -o "<title>[^<]*</title>" /tmp/f.xml | sed -n 2,3p; grep -oE "<(media:content|enclosure|media:thumbnail)[^>]*>" /tmp/f.xml | head -1
+          done
+          echo "=== gtx"; curl -s -m 20 "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=uk&dt=t&q=New%20trailer%20for%20GTA%206%20released" | head -c 300; echo
+          echo "=== mymemory"; curl -s -m 20 "https://api.mymemory.translated.net/get?q=New%20trailer%20for%20GTA%206%20released&langpair=en|uk" | head -c 300; echo
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
