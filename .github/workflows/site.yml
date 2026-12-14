@@ -31,6 +31,12 @@ jobs:
           mkdir _site
           cp index.html avatar.png favicon.png apple-touch-icon.png _site/
           python3 scripts/update_status.py _site/status.json
+      - name: Перевірка лічильника (тимчасово)
+        continue-on-error: true
+        run: |
+          for u in "counter/TOTAL.json" "counter/TOTAL.json?t=1" "counter/%2F.json" "counter/TOTAL.json?start=2026-01-01"; do
+            echo "=== $u"; curl -s -i -m 20 -H "Origin: https://pikoua.github.io" "https://piko.goatcounter.com/$u" | grep -iv "^set-cookie" | head -20; echo
+          done
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
