@@ -240,7 +240,7 @@ function showResult(p, nick, date) {
 }
 
 async function spin() {
-  if (spinning || (localStorage.getItem(DAY_KEY) === today() && localStorage.getItem(RES_KEY))) return;
+  if (spinning || (localStorage.getItem(DAY_KEY) === today() && localStorage.getItem(RES_KEY) && localStorage.getItem(NICK_KEY))) return;
   const nick = cleanNick($("nick").value);
   if (!validNick(nick)) { $("spin-msg").textContent = "Введи свій нік у Telegram (латиницею, від 4 символів) 🙂"; $("nick").focus(); return; }
   if (!crypto.subtle) { $("spin-msg").textContent = "Твій браузер застарий для колеса 😔"; return; }
@@ -301,6 +301,8 @@ $("spin").disabled = true; $("spin").textContent = "⏳ Секунду…";
 syncTime().then(async () => {
   const [d, m, y] = today().split("."); $("v-date").value = `${y}-${m}-${d}`;
   const nick = localStorage.getItem(NICK_KEY);
+  // прокрутка зі старої версії (без ніка) недійсна — дозволяємо крутити заново вже з ніком
+  if (!nick) { localStorage.removeItem(DAY_KEY); localStorage.removeItem(RES_KEY); }
   if (localStorage.getItem(DAY_KEY) === today() && localStorage.getItem(RES_KEY) && nick && crypto.subtle) {
     const p = await prizeFor(nick, today()); angle = -p.mid; drawWheel(); showResult(p, nick, today());
   } else { $("spin").disabled = false; $("spin").textContent = "🎰 Крутити!"; }
