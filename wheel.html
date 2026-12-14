@@ -196,8 +196,32 @@ function showResult(p) {
   $("spin").disabled = true; $("spin").textContent = "✅ Сьогодні вже крутив";
 }
 
+// «Відбиток» пристрою на сьогодні: IP + екран + часовий пояс + дата.
+// В інкогніто чи іншому браузері на тому ж телефоні він той самий — і приз випаде той самий.
+let daySeed = null;
+async function getIp() {
+  for (const u of ["https://api.ipify.org?format=json", "https://api64.ipify.org?format=json"]) {
+    try {
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000);
+      const r = await fetch(u, { cache: "no-store", signal: ctl.signal });
+      const j = await r.json(); if (j && j.ip) return j.ip;
+    } catch (e) {}
+  }
+  return null;
+}
+async function makeSeed() {
+  try {
+    const ip = await getIp(); if (!ip || !crypto.subtle) return;
+    const sz = [screen.width, screen.height].sort((a, b) => a - b).join("x");
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    const key = ["piko-wheel-v1", today(), ip, sz, devicePixelRatio, tz].join("|");
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)));
+    daySeed = ((h[0] << 24 >>> 0) + (h[1] << 16) + (h[2] << 8) + h[3]) / 4294967296; // 0…1
+  } catch (e) {}
+}
+
 function pick() {
-  let r = Math.random() * TOTAL;
+  let r = (daySeed ?? Math.random()) * TOTAL;
   for (const p of PRIZES) { if ((r -= p.weight) < 0) return p; }
   return PRIZES[PRIZES.length - 1];
 }
@@ -244,7 +268,7 @@ addEventListener("resize", drawWheel);
 
 drawWheel();
 $("spin").disabled = true; $("spin").textContent = "⏳ Секунду…";
-syncTime().then(() => {
+syncTime().then(makeSeed).then(() => {
   const saved = localStorage.getItem(DAY_KEY) === today() && PRIZES.find(x => x.id === localStorage.getItem(RES_KEY));
   if (saved) { angle = -saved.mid; drawWheel(); showResult(saved); }
   else { $("spin").disabled = false; $("spin").textContent = "🎰 Крутити!"; }
