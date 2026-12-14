@@ -25,6 +25,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Збираю сайт
+        env:
+          YT_CHANNEL_ID: UC-JIqPGsAzCUCQcFjSFNRGQ   # канал piko_ua на YouTube
         run: |
           mkdir _site
           cp index.html avatar.png _site/
