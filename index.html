@@ -118,6 +118,17 @@
   .placeholder { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: #bbb; }
   .placeholder a { color: var(--accent); }
   .hidden { display: none !important; }
+  .news-btn {
+    display: flex; align-items: center; gap: 16px; padding: 22px 24px; border-radius: 16px; text-decoration: none; color: #fff;
+    background: radial-gradient(circle at 15% 0%, #d42a33 0%, #8e1418 50%, #3a080a 100%);
+    border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(183,28,28,.25); transition: transform .15s, box-shadow .15s;
+  }
+  .news-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(183,28,28,.4); }
+  .news-btn .nb-icon { font-size: 2.2rem; line-height: 1; }
+  .news-btn .nb-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .news-btn b { font-size: 1.35rem; }
+  .news-btn small { color: rgba(255,255,255,.8); font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .news-btn .nb-arrow { font-size: 1.6rem; font-weight: 700; }
   .card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 12px; }
   .card-head h2 { white-space: nowrap; }
   .card-head h2 { margin-bottom: 0; }
@@ -229,6 +240,11 @@ document.getElementById("app").innerHTML = `
   </section>
  </aside>
  <div class="content">
+  <a class="news-btn" href="news.html">
+    <span class="nb-icon">🎮</span>
+    <span class="nb-text"><b>Ігрові новини</b><small id="news-btn-sub">Свіжі новини зі світу ігор українською</small></span>
+    <span class="nb-arrow">→</span>
+  </a>
   <section class="card">
     <h2>📅 Розклад стрімів</h2>
     ${ME.schedule.length ? `<ul class="schedule">${ME.schedule.map(([d,t]) => `<li><span>${esc(d)}</span><b>${esc(t)}</b></li>`).join("")}</ul>` : ""}
@@ -403,6 +419,12 @@ function renderTelegram(posts) {
     box.appendChild(sc);
   }
 }
+
+// кнопка «Ігрові новини»: показуємо найсвіжіший заголовок
+fetch(`news.json?t=${Date.now()}`, { cache: "no-store" }).then(r => r.json()).then(d => {
+  const n = d && d.items && d.items[0];
+  if (n && n.title) document.getElementById("news-btn-sub").textContent = `Нове: ${n.title}`;
+}).catch(() => {});
 
 loadStatus();
 setInterval(loadStatus, 2 * 60 * 1000); // сторінка сама перевіряє оновлення кожні 2 хв

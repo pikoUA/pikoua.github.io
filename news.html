@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ігрові новини — PIKO</title>
+<meta name="description" content="Свіжі новини зі світу ігор українською. Оновлюється автоматично.">
+<meta name="theme-color" content="#b71c1c">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PIKO">
+<meta property="og:url" content="https://pikoua.github.io/news.html">
+<meta property="og:title" content="🎮 Ігрові новини — PIKO">
+<meta property="og:description" content="Свіжі новини зі світу ігор українською. Оновлюється автоматично.">
+<meta property="og:image" content="https://pikoua.github.io/avatar.png">
+<meta name="twitter:card" content="summary">
+<style>
+  :root {
+    --bg: #0f1115; --card: #181b22; --text: #e9ecf1; --muted: #9aa3b2;
+    --accent: #ff5a5a; --border: #262a33;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f5f6f8; --card: #ffffff; --text: #15181e; --muted: #5d6573; --accent: #c62828; --border: #e3e6eb; }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.55;
+    display: flex; justify-content: center; padding: 32px 16px 48px;
+  }
+  main { width: 100%; max-width: 1100px; display: flex; flex-direction: column; gap: 20px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .back {
+    display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600;
+    padding: 8px 14px 8px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--card);
+  }
+  .back img { width: 32px; height: 32px; border-radius: 50%; }
+  .back:hover { border-color: var(--accent); }
+  .hero {
+    border-radius: 18px; padding: 28px; color: #fff;
+    background: radial-gradient(circle at 20% 0%, #c0202a 0%, #7a0d12 45%, #2a0709 100%);
+  }
+  .hero h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); line-height: 1.2; }
+  .hero p { color: rgba(255,255,255,.82); margin-top: 6px; }
+  .hero .meta { font-size: .85rem; margin-top: 10px; color: rgba(255,255,255,.65); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+  .news {
+    display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden; color: var(--text); text-decoration: none; transition: transform .15s, border-color .15s;
+  }
+  .news:hover { transform: translateY(-3px); border-color: var(--accent); }
+  .news .pic { aspect-ratio: 16 / 9; background: #000 center / cover no-repeat; position: relative; }
+  .news .pic.none { background: linear-gradient(135deg, #7a0d12, #2a0709); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; }
+  .news .when {
+    position: absolute; left: 10px; top: 10px; font-size: .78rem; font-weight: 600; color: #fff;
+    background: rgba(0,0,0,.6); padding: 3px 10px; border-radius: 999px;
+  }
+  .news .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .news h2 { font-size: 1.05rem; line-height: 1.35; }
+  .news p { color: var(--muted); font-size: .93rem; }
+  .news .more { margin-top: auto; color: var(--accent); font-weight: 600; font-size: .9rem; }
+  .news.first { grid-column: 1 / -1; }
+  @media (min-width: 760px) {
+    .news.first { flex-direction: row; }
+    .news.first .pic { flex: 1.3; aspect-ratio: auto; min-height: 300px; }
+    .news.first .body { flex: 1; padding: 22px; justify-content: center; }
+    .news.first h2 { font-size: 1.45rem; }
+    .news.first p { font-size: 1rem; }
+  }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+  footer { text-align: center; color: var(--muted); font-size: .85rem; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a class="back" href="./"><img src="avatar.png" alt="">← На головну</a>
+  </div>
+  <section class="hero">
+    <h1>🎮 Ігрові новини</h1>
+    <p>Найсвіжіші новини зі світу ігор українською. Оновлюються автоматично.</p>
+    <div class="meta" id="meta"></div>
+  </section>
+  <div class="grid" id="grid"><div class="empty">Завантажую новини…</div></div>
+  <footer id="credit">Джерело новин: IGN. Переклад автоматичний, тому можливі неточності. Повні статті — на сайті джерела.</footer>
+</main>
+<script>
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https:\/\//.test(u || "") ? u : "";
+function ago(iso) {
+  if (!iso) return "";
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return "щойно";
+  if (m < 60) return `${m} хв тому`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} год тому`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "вчора" : `${d} дн. тому`;
+}
+async function load() {
+  let data = null;
+  try { data = await (await fetch(`news.json?t=${Date.now()}`, { cache: "no-store" })).json(); } catch (e) {}
+  const grid = document.getElementById("grid");
+  const items = (data && data.items) || [];
+  if (!items.length) {
+    grid.innerHTML = `<div class="empty">Новини скоро з'являться. Зазирни трохи пізніше 🙂</div>`;
+    return;
+  }
+  const src = esc(data.source || "IGN");
+  document.getElementById("meta").textContent = `Оновлено ${ago(data.updated)} · джерело: ${data.source || "IGN"}`;
+  document.getElementById("credit").innerHTML = `Джерело новин: <a href="https://www.ign.com/news" target="_blank" rel="noopener">${src}</a>. Переклад автоматичний, тому можливі неточності. Повні статті — на сайті джерела.`;
+  grid.innerHTML = items.map((n, i) => {
+    const img = safeUrl(n.image);
+    return `<a class="news${i === 0 ? " first" : ""}" href="${esc(safeUrl(n.link))}" target="_blank" rel="noopener">
+      <div class="pic${img ? "" : " none"}"${img ? ` style="background-image:url('${esc(encodeURI(img).replace(/'/g, "%27"))}')"` : ""}>${img ? "" : "🎮"}<span class="when">${esc(ago(n.published))}</span></div>
+      <div class="body">
+        <h2>${esc(n.title)}</h2>
+        ${n.desc ? `<p>${esc(n.desc)}</p>` : ""}
+        <span class="more">Читати повністю на ${src} →</span>
+      </div>
+    </a>`;
+  }).join("");
+}
+load();
+setInterval(load, 5 * 60 * 1000);
+</script>
+</body>
+</html>
