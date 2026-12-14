@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Міні-ігри з PIKO</title>
+<meta name="description" content="Міні-ігри від PIKO: Клацни PIKO, Злови подарунок, Знайди пару, Змійка PIKO та Колесо фортуни.">
+<meta name="theme-color" content="#2a0709">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PIKO">
+<meta property="og:url" content="https://pikoua.github.io/games.html">
+<meta property="og:title" content="🕹️ Міні-ігри з PIKO">
+<meta property="og:description" content="5 міні-ігор просто в браузері. Побий мій рекорд!">
+<meta property="og:image" content="https://pikoua.github.io/avatar.png">
+<meta name="twitter:card" content="summary">
+<style>
+  html { background: #12040a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; min-height: 100vh;
+    background: radial-gradient(ellipse at 50% 0%, #a3141b 0%, #4a0a0e 50%, #12040a 100%) fixed;
+    display: flex; justify-content: center; padding: 16px 14px 32px;
+  }
+  main { width: 100%; max-width: 860px; display: flex; flex-direction: column; gap: 16px; }
+  .back {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 600; font-size: .95rem;
+    padding: 6px 12px 6px 6px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(255,255,255,.08);
+  }
+  .back img { width: 28px; height: 28px; border-radius: 50%; }
+  header { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0 4px; }
+  header .logo { width: 84px; height: 84px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(255,255,255,.18), 0 10px 30px rgba(0,0,0,.4); }
+  header h1 { font-size: clamp(1.7rem, 6vw, 2.4rem); }
+  header p { color: rgba(255,255,255,.75); }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 640px) { .grid { grid-template-columns: 1fr 1fr; } .g:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+  .g {
+    position: relative; overflow: hidden; display: grid; grid-template-columns: 64px 1fr; gap: 4px 14px; align-items: center;
+    padding: 16px; border-radius: 20px; color: #fff; text-decoration: none; background: var(--bg);
+    border: 1px solid rgba(255,255,255,.16); box-shadow: 0 8px 24px rgba(0,0,0,.3); transition: transform .15s, box-shadow .15s;
+  }
+  .g:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(0,0,0,.4); }
+  .g .ico { grid-row: span 3; width: 64px; height: 64px; border-radius: 18px; background: rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center; font-size: 2.1rem; }
+  .g .ico img { width: 52px; height: 52px; border-radius: 50%; }
+  .g b { font-size: 1.2rem; }
+  .g small { color: rgba(255,255,255,.85); font-size: .9rem; line-height: 1.35; }
+  .g .rec { font-size: .85rem; font-weight: 700; color: #ffe066; }
+  .g .bgi { position: absolute; right: -10px; bottom: -18px; font-size: 6rem; opacity: .13; pointer-events: none; }
+  .hint { text-align: center; color: rgba(255,255,255,.6); font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./"><img src="avatar.png" alt="">← На головну</a>
+  <header>
+    <img class="logo" src="avatar.png" alt="PIKO">
+    <h1>🕹️ Міні-ігри з PIKO</h1>
+    <p>Обирай гру і бий рекорди 👇</p>
+  </header>
+  <div class="grid" id="grid"></div>
+  <div class="hint">Рекорди зберігаються на цьому пристрої</div>
+</main>
+<script>
+const GAMES = [
+  { href: "game.html", title: "Клацни PIKO", desc: "Клацай PIKO, лови золоті і не чіпай бомби", ico: '<img src="avatar.png" alt="">', bgi: "👆",
+    bg: "linear-gradient(135deg, #e0313b, #7a0c14)", rec: () => num("piko-game-best", " очок") },
+  { href: "catch.html", title: "Злови подарунок", desc: "Лови подарунки санками, тікай від бомб", ico: "🎁", bgi: "🛷",
+    bg: "linear-gradient(135deg, #2f80ed, #123a7a)", rec: () => num("piko-catch-best", " очок") },
+  { href: "memory.html", title: "Знайди пару", desc: "Відкривай картки і шукай однакові на час", ico: "🃏", bgi: "🧠",
+    bg: "linear-gradient(135deg, #1fa971, #0b5a3b)", rec: () => { const v = +localStorage.getItem("piko-memory-best"); return v ? `Рекорд: ${v.toFixed(1)} с` : ""; } },
+  { href: "snake.html", title: "Змійка PIKO", desc: "Збирай донати і не врізайся в себе", ico: "🐍", bgi: "💛",
+    bg: "linear-gradient(135deg, #f2a516, #8a4b05)", rec: () => num("piko-snake-best", " 💛") },
+  { href: "wheel.html", title: "Колесо фортуни", desc: "Крути раз на день — що тобі випаде сьогодні?", ico: "🎡", bgi: "🎰",
+    bg: "linear-gradient(135deg, #8b5cf6, #3e1c8c)", rec: () => {
+      const d = localStorage.getItem("piko-wheel-day"); const today = new Date().toLocaleDateString("uk-UA");
+      return d === today ? "Сьогодні вже крутив ✅" : "Можна крутити! 🎉"; } },
+];
+function num(key, unit) { const v = +localStorage.getItem(key); return v ? `Рекорд: ${v}${unit}` : ""; }
+document.getElementById("grid").innerHTML = GAMES.map(g => `
+  <a class="g" href="${g.href}" style="--bg:${g.bg}">
+    <span class="bgi">${g.bgi}</span>
+    <span class="ico">${g.ico}</span>
+    <b>${g.title}</b>
+    <small>${g.desc}</small>
+    <span class="rec">${g.rec() || "Грати →"}</span>
+  </a>`).join("");
+</script>
+</body>
+</html>

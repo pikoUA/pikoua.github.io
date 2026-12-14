@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Колесо фортуни PIKO</title>
+<meta name="description" content="Крути колесо фортуни від PIKO раз на день і дізнайся, що тобі випаде сьогодні!">
+<meta name="theme-color" content="#1d0b45">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="🎡 Колесо фортуни PIKO">
+<meta property="og:description" content="Крути раз на день — що тобі випаде сьогодні?">
+<meta property="og:image" content="https://pikoua.github.io/avatar.png">
+<style>
+  html { background: #0d0524; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; min-height: 100vh;
+    background: radial-gradient(ellipse at 50% 0%, #8b5cf6 0%, #3b1a85 45%, #0d0524 100%) fixed;
+    display: flex; justify-content: center; padding: 16px 12px 28px; user-select: none; -webkit-user-select: none;
+  }
+  main { width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .back {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 600; font-size: .95rem;
+    padding: 6px 12px 6px 6px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(255,255,255,.08);
+  }
+  .back img { width: 28px; height: 28px; border-radius: 50%; }
+  h1 { font-size: clamp(1.7rem, 6vw, 2.3rem); text-align: center; }
+  .sub { color: rgba(255,255,255,.75); text-align: center; margin-top: -8px; }
+  .wheel-wrap { margin-top: 22px; position: relative; width: min(92vw, 430px, 58vh); aspect-ratio: 1; }
+  .wheel-wrap::before { /* обідок з лампочками */
+    content: ""; position: absolute; inset: -12px; border-radius: 50%;
+    background: radial-gradient(circle, transparent 62%, #ffd43b 62.5%, #ffb300 70%, #b37400 71%);
+    box-shadow: 0 16px 40px rgba(0,0,0,.5), 0 0 40px rgba(255,212,59,.25);
+  }
+  canvas { position: relative; width: 100%; height: 100%; display: block; border-radius: 50%; }
+  .pointer {
+    position: absolute; left: 50%; top: -22px; transform: translateX(-50%); width: 0; height: 0; z-index: 3;
+    border-left: 18px solid transparent; border-right: 18px solid transparent; border-top: 34px solid #fff;
+    filter: drop-shadow(0 4px 4px rgba(0,0,0,.45));
+  }
+  .hub {
+    position: absolute; left: 50%; top: 50%; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 2; border-radius: 50%;
+    border: 4px solid #fff; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.5); background: #fff;
+  }
+  .hub img { width: 100%; height: 100%; display: block; }
+  button.main, button.sec {
+    font: inherit; font-weight: 800; font-size: 1.15rem; border: 0; cursor: pointer; padding: 14px 34px; border-radius: 999px;
+    background: linear-gradient(135deg, #ffe066, #ffb300); color: #3a2600; box-shadow: 0 6px 18px rgba(255,179,0,.4);
+  }
+  button.main:disabled { filter: grayscale(.7); opacity: .65; cursor: default; }
+  button.sec { background: rgba(255,255,255,.14); color: #fff; box-shadow: none; border: 1px solid rgba(255,255,255,.22); font-weight: 700; font-size: 1rem; padding: 12px 22px; }
+  .result {
+    width: 100%; text-align: center; padding: 18px; border-radius: 20px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2);
+    display: flex; flex-direction: column; gap: 10px; align-items: center; animation: pop .4s ease-out;
+  }
+  @keyframes pop { from { transform: scale(.85); opacity: 0; } }
+  .result .em { font-size: 3rem; line-height: 1; }
+  .result b { font-size: 1.3rem; }
+  .result small { color: rgba(255,255,255,.75); }
+  .hint { color: rgba(255,255,255,.6); font-size: .85rem; text-align: center; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="games.html"><img src="avatar.png" alt="">← Усі ігри</a>
+  <h1>🎡 Колесо фортуни</h1>
+  <p class="sub">Крути раз на день — що тобі випаде сьогодні?</p>
+  <div class="wheel-wrap">
+    <div class="pointer"></div>
+    <canvas id="cv"></canvas>
+    <div class="hub"><img src="avatar.png" alt="PIKO"></div>
+  </div>
+  <button class="main" id="spin">🎰 Крутити!</button>
+  <div class="result hidden" id="result">
+    <div class="em" id="r-em"></div>
+    <b id="r-text"></b>
+    <small id="r-next"></small>
+    <button class="sec" id="share">📤 Поділитись</button>
+  </div>
+  <div class="hint">Гра від PIKO · це просто для настрою, без справжніх призів 😉</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const PRIZES = [
+  { em: "😎", short: "Модер", text: "Сьогодні ти модератор чату!", color: "#e0313b" },
+  { em: "💛", short: "Лайк", text: "Ти винен PIKO лайк під відео 😄", color: "#f2a516" },
+  { em: "🍀", short: "Удача", text: "Сьогодні всі катки — твої!", color: "#1fa971" },
+  { em: "🏆", short: "Глядач дня", text: "Ти — глядач дня!", color: "#2f80ed" },
+  { em: "🤗", short: "Обійми", text: "Віртуальні обійми від PIKO!", color: "#d63384" },
+  { em: "📺", short: "Стрім", text: "Твоє завдання — прийти на наступний стрім", color: "#9146ff" },
+  { em: "🔥", short: "Вогонь", text: "Сьогодні в тебе вогняний день — без лагів і дисконектів!", color: "#ff6b3d" },
+  { em: "🐣", short: "Завтра", text: "Сьогодні без призу… спробуй завтра 😅", color: "#5c6b7a" },
+];
+const DAY_KEY = "piko-wheel-day", RES_KEY = "piko-wheel-res";
+const today = () => new Date().toLocaleDateString("uk-UA");
+const cv = $("cv"), ctx = cv.getContext("2d");
+const n = PRIZES.length, seg = Math.PI * 2 / n;
+let angle = 0, spinning = false;
+
+function drawWheel() {
+  const dpr = Math.min(2, devicePixelRatio || 1), S = cv.clientWidth;
+  cv.width = S * dpr; cv.height = S * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const R = S / 2;
+  ctx.clearRect(0, 0, S, S);
+  ctx.save(); ctx.translate(R, R); ctx.rotate(angle);
+  PRIZES.forEach((p, i) => {
+    const a0 = -Math.PI / 2 - seg / 2 + i * seg;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, a0, a0 + seg); ctx.closePath();
+    const g = ctx.createRadialGradient(0, 0, R * 0.2, 0, 0, R);
+    g.addColorStop(0, p.color); g.addColorStop(1, shade(p.color, -30));
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.rotate(a0 + seg / 2);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
+    ctx.font = `${R * 0.16}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.translate(R * 0.74, 0); ctx.rotate(Math.PI / 2); ctx.fillText(p.em, 0, 0);
+    ctx.font = `800 ${R * 0.072}px system-ui, sans-serif`;
+    ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 4;
+    ctx.fillText(p.short, 0, R * 0.15);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+function shade(hex, pct) {
+  const n = parseInt(hex.slice(1), 16), f = c => Math.max(0, Math.min(255, Math.round(c + c * pct / 100)));
+  return `rgb(${f(n >> 16)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
+}
+
+function timeToMidnight() {
+  const now = new Date(), m = new Date(now); m.setHours(24, 0, 0, 0);
+  const s = Math.floor((m - now) / 1000), h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60);
+  return `${h} год ${mi} хв`;
+}
+
+function showResult(i) {
+  const p = PRIZES[i];
+  $("r-em").textContent = p.em; $("r-text").textContent = p.text;
+  $("r-next").textContent = `Наступна спроба через ${timeToMidnight()}`;
+  $("result").classList.remove("hidden");
+  $("spin").disabled = true; $("spin").textContent = "✅ Сьогодні вже крутив";
+}
+
+function spin() {
+  if (spinning || localStorage.getItem(DAY_KEY) === today()) return;
+  spinning = true; $("spin").disabled = true;
+  const win = Math.floor(Math.random() * n);
+  // сектор i зараз під стрілкою, коли angle ≡ -i*seg (mod 2π)
+  const jitter = (Math.random() - 0.5) * seg * 0.7;
+  const target = -win * seg + jitter;
+  const base = angle % (Math.PI * 2);
+  let delta = target - base; while (delta < 0) delta += Math.PI * 2;
+  const total = delta + Math.PI * 2 * (5 + Math.floor(Math.random() * 3));
+  const from = angle, dur = 4800, t0 = performance.now();
+  let lastTick = 0;
+  (function anim(now) {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4);
+    angle = from + total * e; drawWheel();
+    const tickN = Math.floor((angle + seg / 2) / seg);
+    if (tickN !== lastTick) { lastTick = tickN; if (navigator.vibrate && k < 0.9) navigator.vibrate(5); }
+    if (k < 1) requestAnimationFrame(anim);
+    else {
+      spinning = false;
+      localStorage.setItem(DAY_KEY, today()); localStorage.setItem(RES_KEY, win);
+      showResult(win);
+    }
+  })(t0);
+}
+
+$("spin").addEventListener("click", spin);
+$("share").addEventListener("click", async () => {
+  const p = PRIZES[+localStorage.getItem(RES_KEY) || 0];
+  const text = `Колесо фортуни PIKO сьогодні сказало: «${p.text}» ${p.em} А що випаде тобі? 👉`;
+  const url = "https://pikoua.github.io/wheel.html";
+  try {
+    if (navigator.share) await navigator.share({ title: "Колесо фортуни PIKO", text, url });
+    else { await navigator.clipboard.writeText(`${text} ${url}`); $("share").textContent = "✅ Скопійовано!"; setTimeout(() => $("share").textContent = "📤 Поділитись", 2000); }
+  } catch (e) {}
+});
+addEventListener("resize", drawWheel);
+
+if (localStorage.getItem(DAY_KEY) === today()) {
+  const i = +localStorage.getItem(RES_KEY) || 0;
+  angle = -i * seg; showResult(i);
+}
+drawWheel();
+</script>
+</body>
+</html>

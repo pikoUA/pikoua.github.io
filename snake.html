@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Змійка PIKO — міні-гра</title>
+<meta name="description" content="Міні-гра від PIKO: змійка збирає донати. Не врізайся в стіну і в себе!">
+<meta name="theme-color" content="#3a1f02">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="🐍 Змійка PIKO — міні-гра">
+<meta property="og:description" content="Збирай донати і не врізайся. Побий мій рекорд!">
+<meta property="og:image" content="https://pikoua.github.io/avatar.png">
+<style>
+  html { background: #170c01; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; min-height: 100vh;
+    background: radial-gradient(ellipse at 50% 0%, #c27a0c 0%, #5a3104 50%, #170c01 100%) fixed;
+    display: flex; justify-content: center; padding: 16px 12px 28px; user-select: none; -webkit-user-select: none;
+  }
+  main { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 12px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .back {
+    display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 600; font-size: .95rem;
+    padding: 6px 12px 6px 6px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(255,255,255,.08);
+  }
+  .back img { width: 28px; height: 28px; border-radius: 50%; }
+  .best { font-size: .95rem; color: rgba(255,255,255,.8); }
+  .best b { color: #ffd43b; }
+  .hud { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .hud div { background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 8px; text-align: center; }
+  .hud small { display: block; font-size: .75rem; color: rgba(255,255,255,.7); text-transform: uppercase; letter-spacing: .05em; }
+  .hud b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  .field {
+    position: relative; width: 100%; max-width: min(100%, 62vh); margin: 0 auto; aspect-ratio: 1; border-radius: 18px; overflow: hidden; touch-action: none;
+    background: #1d1003; border: 2px solid rgba(255,212,59,.35); box-shadow: 0 10px 30px rgba(0,0,0,.45);
+  }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    text-align: center; padding: 20px; background: rgba(23,12,1,.8); backdrop-filter: blur(4px); z-index: 10;
+  }
+  .overlay h1 { font-size: clamp(1.6rem, 6vw, 2.3rem); line-height: 1.15; }
+  .rules { display: flex; flex-direction: column; gap: 6px; font-size: .98rem; color: rgba(255,255,255,.88); }
+  .big { font-size: 3.2rem; font-weight: 800; color: #ffd43b; line-height: 1; }
+  .rank { font-size: 1.15rem; font-weight: 700; }
+  .newrec { color: #4dff88; font-weight: 800; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  button.main, button.sec {
+    font: inherit; font-weight: 800; font-size: 1.05rem; border: 0; cursor: pointer; padding: 13px 26px; border-radius: 999px;
+    background: linear-gradient(135deg, #ffe066, #ffb300); color: #3a2600; box-shadow: 0 6px 18px rgba(255,179,0,.35);
+  }
+  button.sec { background: rgba(255,255,255,.14); color: #fff; box-shadow: none; border: 1px solid rgba(255,255,255,.22); font-weight: 700; }
+  .pad { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 56px); gap: 8px; justify-content: center; }
+  .pad button {
+    font: inherit; font-size: 1.5rem; color: #fff; border: 1px solid rgba(255,255,255,.2); border-radius: 16px; cursor: pointer;
+    background: rgba(255,255,255,.1); touch-action: manipulation;
+  }
+  .pad button:active { background: rgba(255,212,59,.35); }
+  .pad .u { grid-column: 2; grid-row: 1; }
+  .pad .l { grid-column: 1; grid-row: 2; }
+  .pad .d { grid-column: 2; grid-row: 2; }
+  .pad .r { grid-column: 3; grid-row: 2; }
+  .hint { color: rgba(255,255,255,.6); font-size: .85rem; text-align: center; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a class="back" href="games.html"><img src="avatar.png" alt="">← Усі ігри</a>
+    <div class="best">Рекорд: <b id="best">0</b></div>
+  </div>
+  <div class="hud">
+    <div><small>Донати</small><b id="score">0</b></div>
+    <div><small>Довжина</small><b id="len">3</b></div>
+  </div>
+  <div class="field" id="field">
+    <canvas id="cv"></canvas>
+    <div class="overlay" id="start">
+      <h1>🐍 Змійка PIKO</h1>
+      <div class="rules">
+        <div>💛 Донат — <b>+1</b></div>
+        <div>🎁 Подарунок — <b>+3</b> (швидко зникає!)</div>
+        <div>🧱 Не врізайся в стіну і в себе</div>
+        <div>👆 Свайпай по полю або тисни стрілки</div>
+      </div>
+      <button class="main" id="go">▶ Грати</button>
+    </div>
+    <div class="overlay hidden" id="end">
+      <h1>💥 Ой, врізався!</h1>
+      <div class="big" id="final">0</div>
+      <div class="rank" id="rank"></div>
+      <div class="newrec hidden" id="newrec">🏆 Новий рекорд!</div>
+      <div class="btns">
+        <button class="main" id="again">🔁 Ще раз</button>
+        <button class="sec" id="share">📤 Похвалитись</button>
+      </div>
+    </div>
+  </div>
+  <div class="pad" id="pad">
+    <button class="u" data-d="0,-1" aria-label="вгору">▲</button>
+    <button class="l" data-d="-1,0" aria-label="вліво">◀</button>
+    <button class="d" data-d="0,1" aria-label="вниз">▼</button>
+    <button class="r" data-d="1,0" aria-label="вправо">▶</button>
+  </div>
+  <div class="hint">Гра від PIKO · рекорд зберігається на цьому пристрої</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const field = $("field"), cv = $("cv"), ctx = cv.getContext("2d");
+const N = 15; // клітинок по стороні
+const BEST_KEY = "piko-snake-best";
+let best = +localStorage.getItem(BEST_KEY) || 0; $("best").textContent = best;
+const avatar = new Image(); avatar.src = "avatar.png";
+const EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+
+let S = 0, cell = 0;
+function resize() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  S = field.clientWidth; cell = S / N;
+  cv.width = S * dpr; cv.height = S * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+
+let snake = [], dir = { x: 1, y: 0 }, queue = [], food = null, bonus = null, score = 0, running = false, timer, step = 0;
+
+function rank(s) {
+  if (s >= 60) return "👑 Король донатів";
+  if (s >= 35) return "💎 Топ-донатер";
+  if (s >= 18) return "💛 Щедрий глядач";
+  if (s >= 8) return "🎮 Свій у чаті";
+  return "🐣 Маленька змійка";
+}
+
+function freeCell() {
+  const busy = new Set(snake.map(p => p.x + "," + p.y));
+  if (food) busy.add(food.x + "," + food.y);
+  if (bonus) busy.add(bonus.x + "," + bonus.y);
+  let p; do { p = { x: Math.floor(Math.random() * N), y: Math.floor(Math.random() * N) }; } while (busy.has(p.x + "," + p.y));
+  return p;
+}
+
+function start() {
+  resize();
+  const m = Math.floor(N / 2);
+  snake = [{ x: m, y: m }, { x: m - 1, y: m }, { x: m - 2, y: m }];
+  dir = { x: 1, y: 0 }; queue = []; score = 0; step = 0; bonus = null; food = null; food = freeCell();
+  $("score").textContent = 0; $("len").textContent = snake.length;
+  $("start").classList.add("hidden"); $("end").classList.add("hidden");
+  running = true; clearTimeout(timer); tick();
+}
+
+function speed() { return Math.max(70, 170 - score * 3); }
+
+function tick() {
+  if (!running) return;
+  step++;
+  if (queue.length) dir = queue.shift();
+  const h = snake[0], n = { x: h.x + dir.x, y: h.y + dir.y };
+  const hitSelf = snake.slice(0, -1).some(p => p.x === n.x && p.y === n.y);
+  if (n.x < 0 || n.y < 0 || n.x >= N || n.y >= N || hitSelf) return finish();
+  snake.unshift(n);
+  let grow = 0;
+  if (n.x === food.x && n.y === food.y) { score += 1; grow = 1; food = freeCell(); if (!bonus && Math.random() < 0.22) bonus = { ...freeCell(), until: step + 32 }; }
+  else if (bonus && n.x === bonus.x && n.y === bonus.y) { score += 3; grow = 2; bonus = null; if (navigator.vibrate) navigator.vibrate(40); }
+  if (bonus && step > bonus.until) bonus = null;
+  if (!grow) snake.pop(); else if (grow > 1) snake.push({ ...snake[snake.length - 1] });
+  $("score").textContent = score; $("len").textContent = snake.length;
+  draw();
+  timer = setTimeout(tick, speed());
+}
+
+function draw() {
+  if (!S) return;
+  ctx.clearRect(0, 0, S, S);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if ((x + y) % 2) { ctx.fillStyle = "rgba(255,212,59,.045)"; ctx.fillRect(x * cell, y * cell, cell, cell); }
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = `${cell * 0.85}px ${EMOJI}`; ctx.fillStyle = "#fff";
+  if (food) ctx.fillText("💛", food.x * cell + cell / 2, food.y * cell + cell / 2 + 1);
+  if (bonus) {
+    const blink = bonus.until - step < 8 && step % 2;
+    if (!blink) ctx.fillText("🎁", bonus.x * cell + cell / 2, bonus.y * cell + cell / 2 + 1);
+  }
+  // тіло
+  for (let i = snake.length - 1; i >= 1; i--) {
+    const p = snake[i], k = i / snake.length;
+    ctx.fillStyle = `hsl(${355 - k * 15}, 75%, ${48 - k * 18}%)`;
+    const pad = cell * 0.1;
+    ctx.beginPath(); ctx.roundRect(p.x * cell + pad, p.y * cell + pad, cell - pad * 2, cell - pad * 2, cell * 0.3); ctx.fill();
+  }
+  // голова — аватар PIKO
+  const h = snake[0];
+  if (h) {
+    const cx = h.x * cell + cell / 2, cy = h.y * cell + cell / 2, r = cell * 0.62;
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill(); ctx.clip();
+    ctx.drawImage(avatar, cx - r + 1.5, cy - r + 1.5, r * 2 - 3, r * 2 - 3); ctx.restore();
+  }
+}
+
+function finish() {
+  running = false; clearTimeout(timer);
+  field.animate([{ transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "none" }], { duration: 250 });
+  if (navigator.vibrate) navigator.vibrate(100);
+  $("final").textContent = score; $("rank").textContent = rank(score);
+  const rec = score > best;
+  if (rec) { best = score; localStorage.setItem(BEST_KEY, best); $("best").textContent = best; }
+  $("newrec").classList.toggle("hidden", !rec);
+  setTimeout(() => $("end").classList.remove("hidden"), 400);
+}
+
+function turn(x, y) {
+  if (!running) return;
+  const last = queue.length ? queue[queue.length - 1] : dir;
+  if ((x === -last.x && y === -last.y) || (x === last.x && y === last.y)) return;
+  if (queue.length < 3) queue.push({ x, y });
+}
+
+addEventListener("keydown", e => {
+  const m = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] }[e.key];
+  if (m) { e.preventDefault(); turn(...m); }
+});
+$("pad").addEventListener("pointerdown", e => {
+  const b = e.target.closest("button"); if (!b) return; e.preventDefault();
+  turn(...b.dataset.d.split(",").map(Number));
+});
+let sx = 0, sy = 0, swiping = false;
+field.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; swiping = true; });
+field.addEventListener("pointermove", e => {
+  if (!swiping) return;
+  const dx = e.clientX - sx, dy = e.clientY - sy;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+  if (Math.abs(dx) > Math.abs(dy)) turn(Math.sign(dx), 0); else turn(0, Math.sign(dy));
+  sx = e.clientX; sy = e.clientY;
+});
+addEventListener("pointerup", () => swiping = false);
+
+$("go").addEventListener("click", start);
+$("again").addEventListener("click", start);
+$("share").addEventListener("click", async () => {
+  const text = `Моя змійка зібрала ${score} донатів у грі «Змійка PIKO» (${rank(score)})! Спробуй побити 👉`;
+  const url = "https://pikoua.github.io/snake.html";
+  try {
+    if (navigator.share) await navigator.share({ title: "Змійка PIKO", text, url });
+    else { await navigator.clipboard.writeText(`${text} ${url}`); $("share").textContent = "✅ Скопійовано!"; setTimeout(() => $("share").textContent = "📤 Похвалитись", 2000); }
+  } catch (e) {}
+});
+addEventListener("resize", resize);
+avatar.onload = () => { const m = Math.floor(N / 2); if (!running) { snake = [{ x: m, y: m }, { x: m - 1, y: m }, { x: m - 2, y: m }]; food = { x: m + 3, y: m }; } resize(); };
+resize();
+</script>
+</body>
+</html>

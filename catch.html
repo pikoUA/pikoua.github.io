@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Злови подарунок — міні-гра PIKO</title>
+<meta name="description" content="Міні-гра від PIKO: лови подарунки санками і тікай від бомб.">
+<meta name="theme-color" content="#0b1f45">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="🎁 Злови подарунок — міні-гра PIKO">
+<meta property="og:description" content="Лови подарунки і тікай від бомб. Побий мій рекорд!">
+<meta property="og:image" content="https://pikoua.github.io/avatar.png">
+<style>
+  html { background: #050b1f; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; min-height: 100vh;
+    background: radial-gradient(ellipse at 50% 0%, #2f6fd6 0%, #10295e 50%, #050b1f 100%) fixed;
+    display: flex; justify-content: center; padding: 16px 12px 28px; user-select: none; -webkit-user-select: none;
+  }
+  main { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 12px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .back {
+    display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 600; font-size: .95rem;
+    padding: 6px 12px 6px 6px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(255,255,255,.08);
+  }
+  .back img { width: 28px; height: 28px; border-radius: 50%; }
+  .best { font-size: .95rem; color: rgba(255,255,255,.8); }
+  .best b { color: #ffd43b; }
+  .hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .hud div { background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 8px; text-align: center; }
+  .hud small { display: block; font-size: .75rem; color: rgba(255,255,255,.7); text-transform: uppercase; letter-spacing: .05em; }
+  .hud b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  .field {
+    position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 70vh; border-radius: 20px; overflow: hidden; touch-action: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.1) 85%, rgba(255,255,255,.28));
+    border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 0 60px rgba(0,0,0,.4);
+  }
+  @media (min-width: 700px) { .field { aspect-ratio: 16 / 10; } }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    text-align: center; padding: 20px; background: rgba(5,11,31,.78); backdrop-filter: blur(4px); z-index: 10;
+  }
+  .overlay h1 { font-size: clamp(1.6rem, 6vw, 2.4rem); line-height: 1.15; }
+  .rules { display: flex; flex-direction: column; gap: 6px; font-size: .98rem; color: rgba(255,255,255,.88); }
+  .big { font-size: 3.2rem; font-weight: 800; color: #ffd43b; line-height: 1; }
+  .rank { font-size: 1.15rem; font-weight: 700; }
+  .newrec { color: #4dff88; font-weight: 800; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  button.main, button.sec {
+    font: inherit; font-weight: 800; font-size: 1.05rem; border: 0; cursor: pointer; padding: 13px 26px; border-radius: 999px;
+    background: linear-gradient(135deg, #ffe066, #ffb300); color: #3a2600; box-shadow: 0 6px 18px rgba(255,179,0,.35);
+  }
+  button.sec { background: rgba(255,255,255,.14); color: #fff; box-shadow: none; border: 1px solid rgba(255,255,255,.22); font-weight: 700; }
+  .hint { color: rgba(255,255,255,.6); font-size: .85rem; text-align: center; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a class="back" href="games.html"><img src="avatar.png" alt="">← Усі ігри</a>
+    <div class="best">Рекорд: <b id="best">0</b></div>
+  </div>
+  <div class="hud">
+    <div><small>Очки</small><b id="score">0</b></div>
+    <div><small>Життя</small><b id="lives">❤️❤️❤️</b></div>
+    <div><small>Рівень</small><b id="level">1</b></div>
+  </div>
+  <div class="field" id="field">
+    <canvas id="cv"></canvas>
+    <div class="overlay" id="start">
+      <h1>🎁 Злови подарунок</h1>
+      <div class="rules">
+        <div>🎁 Подарунок — <b>+1</b></div>
+        <div>🌟 Золотий PIKO — <b>+5</b></div>
+        <div>❤️ Сердечко — <b>+1 життя</b></div>
+        <div>💣 Бомба — <b>−1 життя</b></div>
+        <div>👆 Води пальцем або мишкою (на ПК — стрілки)</div>
+      </div>
+      <button class="main" id="go">▶ Грати</button>
+      <div class="hint">3 життя. Чим далі — тим швидше падає!</div>
+    </div>
+    <div class="overlay hidden" id="end">
+      <h1>💥 Гру закінчено!</h1>
+      <div class="big" id="final">0</div>
+      <div class="rank" id="rank"></div>
+      <div class="newrec hidden" id="newrec">🏆 Новий рекорд!</div>
+      <div class="hint" id="stats"></div>
+      <div class="btns">
+        <button class="main" id="again">🔁 Ще раз</button>
+        <button class="sec" id="share">📤 Похвалитись</button>
+      </div>
+    </div>
+  </div>
+  <div class="hint">Гра від PIKO · рекорд зберігається на цьому пристрої</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const field = $("field"), cv = $("cv"), ctx = cv.getContext("2d");
+const BEST_KEY = "piko-catch-best";
+let best = +localStorage.getItem(BEST_KEY) || 0; $("best").textContent = best;
+const avatar = new Image(); avatar.src = "avatar.png";
+
+let W = 0, H = 0, dpr = 1;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = field.clientWidth; H = field.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resize(); addEventListener("resize", resize);
+
+let running = false, items, parts, sled, score, lives, caught, golds, startT, lastT, nextSpawn, keys = {}, rafId;
+const U = () => Math.min(W, H); // базовий розмір
+
+function rank(s) {
+  if (s >= 300) return "👑 Санта PIKO";
+  if (s >= 180) return "🦌 Олень-спринтер";
+  if (s >= 90) return "⛄ Сніговик-профі";
+  if (s >= 35) return "🎄 Ельф-помічник";
+  return "❄️ Сніжинка-новачок";
+}
+
+function drawLives() { $("lives").textContent = lives > 0 ? "❤️".repeat(Math.min(lives, 5)) : "💔"; }
+
+function start() {
+  resize();
+  items = []; parts = []; score = 0; lives = 3; caught = 0; golds = 0;
+  sled = { x: W / 2, tx: W / 2 };
+  $("score").textContent = 0; $("level").textContent = 1; drawLives();
+  $("start").classList.add("hidden"); $("end").classList.add("hidden");
+  running = true; startT = lastT = performance.now(); nextSpawn = 0;
+  cancelAnimationFrame(rafId); rafId = requestAnimationFrame(frame);
+}
+
+function spawn(level) {
+  const r = Math.random();
+  const bombChance = Math.min(0.36, 0.13 + level * 0.025);
+  let type = "gift";
+  if (r < bombChance) type = "bomb";
+  else if (r < bombChance + 0.08) type = "gold";
+  else if (r < bombChance + 0.095 && lives < 5) type = "heart";
+  const size = U() * (type === "gold" ? 0.11 : 0.1);
+  items.push({
+    type, size, x: size / 2 + Math.random() * (W - size),
+    y: -size, vy: U() * (0.32 + level * 0.06) * (0.85 + Math.random() * 0.3),
+    rot: Math.random() * 6, vr: (Math.random() - 0.5) * 3,
+  });
+}
+
+function burst(x, y, color, n = 12) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 160;
+    parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, life: 0.6, color });
+  }
+}
+function popText(x, y, text, color) { parts.push({ x, y, text, color, life: 0.8, vy: -70, vx: 0 }); }
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  const t = (now - startT) / 1000;
+  const level = 1 + Math.floor(t / 12);
+  $("level").textContent = level;
+
+  // керування
+  const sp = W * 1.4;
+  if (keys.ArrowLeft || keys.a) sled.tx = sled.x - sp * dt * 3;
+  if (keys.ArrowRight || keys.d) sled.tx = sled.x + sp * dt * 3;
+  const sw = U() * 0.22, half = sw / 2;
+  sled.tx = Math.max(half, Math.min(W - half, sled.tx));
+  sled.x += (sled.tx - sled.x) * Math.min(1, dt * 18);
+  const sy = H - U() * 0.11;
+
+  if (running && t >= nextSpawn) { spawn(level); nextSpawn = t + Math.max(0.32, 0.85 - level * 0.07) * (0.7 + Math.random() * 0.6); }
+
+  for (const it of items) {
+    it.y += it.vy * dt; it.rot += it.vr * dt;
+    // зіткнення з санками
+    if (!it.done && it.y + it.size * 0.4 >= sy - U() * 0.05 && it.y - it.size * 0.4 <= sy + U() * 0.04 && Math.abs(it.x - sled.x) < half + it.size * 0.3) {
+      it.done = true;
+      if (it.type === "bomb") {
+        lives--; drawLives(); burst(it.x, it.y, "#ff6b3d", 20); popText(it.x, it.y, "−❤️", "#ff6b6b");
+        field.animate([{ transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "none" }], { duration: 250 });
+        if (navigator.vibrate) navigator.vibrate(90);
+        if (lives <= 0) { finish(); }
+      } else if (it.type === "heart") {
+        lives = Math.min(5, lives + 1); drawLives(); burst(it.x, it.y, "#ff4d6d"); popText(it.x, it.y, "+❤️", "#ff8fa3");
+      } else {
+        const pts = it.type === "gold" ? 5 : 1; score += pts; caught++; if (it.type === "gold") golds++;
+        $("score").textContent = score; burst(it.x, it.y, it.type === "gold" ? "#ffd43b" : "#7ec8ff");
+        popText(it.x, it.y, "+" + pts, it.type === "gold" ? "#ffd43b" : "#fff");
+      }
+    }
+  }
+  items = items.filter(it => !it.done && it.y < H + it.size);
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; if (!p.text) p.vy += 300 * dt; p.life -= dt; }
+  parts = parts.filter(p => p.life > 0);
+
+  draw(sy, sw);
+  if (running) rafId = requestAnimationFrame(frame);
+}
+
+function draw(sy, sw) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const it of items) {
+    ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.type === "gold" ? 0 : Math.sin(it.rot) * 0.4);
+    if (it.type === "gold") {
+      ctx.shadowColor = "#ffd43b"; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.arc(0, 0, it.size / 2, 0, Math.PI * 2); ctx.fillStyle = "#ffd43b"; ctx.fill();
+      ctx.shadowBlur = 0; ctx.save(); ctx.beginPath(); ctx.arc(0, 0, it.size / 2 - 3, 0, Math.PI * 2); ctx.clip();
+      ctx.filter = "sepia(1) saturate(4) brightness(1.15)"; ctx.drawImage(avatar, -it.size / 2 + 3, -it.size / 2 + 3, it.size - 6, it.size - 6);
+      ctx.restore();
+    } else {
+      ctx.font = `${it.size}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.fillText(it.type === "bomb" ? "💣" : it.type === "heart" ? "❤️" : "🎁", 0, 0);
+    }
+    ctx.restore();
+  }
+  // санки з PIKO
+  const as = sw * 0.5;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(sled.x, sy - as * 0.55, as / 2, 0, Math.PI * 2); ctx.closePath();
+  ctx.fillStyle = "#fff"; ctx.fill();
+  ctx.clip(); ctx.drawImage(avatar, sled.x - as / 2 + 2, sy - as * 0.55 - as / 2 + 2, as - 4, as - 4);
+  ctx.restore();
+  ctx.font = `${sw * 0.75}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.fillText("🛷", sled.x, sy + sw * 0.05);
+  for (const p of parts) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 0.5));
+    if (p.text) { ctx.font = `800 ${U() * 0.065}px system-ui, sans-serif`; ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y); }
+    else { ctx.fillStyle = p.color; ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5); }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function finish() {
+  running = false;
+  $("final").textContent = score; $("rank").textContent = rank(score);
+  const secs = Math.round((performance.now() - startT) / 1000);
+  $("stats").textContent = `Подарунків: ${caught} · золотих: ${golds} · протримався: ${secs} с`;
+  const rec = score > best;
+  if (rec) { best = score; localStorage.setItem(BEST_KEY, best); $("best").textContent = best; }
+  $("newrec").classList.toggle("hidden", !rec);
+  setTimeout(() => $("end").classList.remove("hidden"), 350);
+}
+
+function pointer(e) { const r = field.getBoundingClientRect(); sled.tx = e.clientX - r.left; }
+field.addEventListener("pointerdown", e => { if (running) { pointer(e); e.preventDefault(); } });
+field.addEventListener("pointermove", e => { if (running) pointer(e); });
+addEventListener("keydown", e => { keys[e.key] = true; if (running && e.key.startsWith("Arrow")) e.preventDefault(); });
+addEventListener("keyup", e => { keys[e.key] = false; });
+
+$("go").addEventListener("click", start);
+$("again").addEventListener("click", start);
+$("share").addEventListener("click", async () => {
+  const text = `Я зловив ${score} очок у грі «Злови подарунок» від PIKO (${rank(score)})! Спробуй побити 👉`;
+  const url = "https://pikoua.github.io/catch.html";
+  try {
+    if (navigator.share) await navigator.share({ title: "Злови подарунок", text, url });
+    else { await navigator.clipboard.writeText(`${text} ${url}`); $("share").textContent = "✅ Скопійовано!"; setTimeout(() => $("share").textContent = "📤 Похвалитись", 2000); }
+  } catch (e) {}
+});
+// початковий кадр із санками
+avatar.onload = () => { if (!running) { sled = { x: W / 2, tx: W / 2 }; items = []; parts = []; draw(H - U() * 0.11, U() * 0.22); } };
+</script>
+</body>
+</html>
