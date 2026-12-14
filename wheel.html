@@ -80,6 +80,10 @@
   .who { font-weight: 700; color: #fff !important; font-size: .95rem; }
   .vbox { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   .vout { text-align: center; font-weight: 700; min-height: 1.2em; }
+  .twbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; font: inherit; font-weight: 800; font-size: 1.05rem; color: #fff; border: 0; cursor: pointer; padding: 12px 24px; border-radius: 999px; background: #9146ff; box-shadow: 0 6px 18px rgba(145,70,255,.45); }
+  .twbtn svg { width: 22px; height: 22px; fill: #fff; }
+  .twme { font-weight: 700; }
+  .twme a { color: #c4a6ff; font-weight: 600; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -98,6 +102,11 @@
     <input id="nick" maxlength="33" placeholder="@твій_нік" autocomplete="off" autocapitalize="off" spellcheck="false">
     <small>Приз закріплюється за цим ніком — забрати його можна тільки з цього Telegram-акаунта</small>
   </div>
+  <div class="nickbox hidden" id="twbox">
+    <button class="twbtn" id="tw-login" type="button"><svg viewBox="0 0 24 24"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0 1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z"/></svg>Увійти через Twitch</button>
+    <div class="twme hidden" id="tw-me">👤 Ти увійшов як <span id="tw-name"></span> · <a href="#" id="tw-out">вийти</a></div>
+    <small>Крутити можуть тільки глядачі з акаунтом Twitch. Пароль вводиш на сайті Twitch — сайт PIKO його не бачить.</small>
+  </div>
   <button class="main" id="spin">🎰 Крутити!</button>
   <div class="lbmsg" id="spin-msg"></div>
   <div class="result hidden" id="result">
@@ -105,7 +114,7 @@
     <div class="tag hidden" id="r-tag">👑 ЛЕГЕНДАРНИЙ ПРИЗ</div>
     <b id="r-text"></b>
     <div class="claim hidden" id="r-claim">
-      <span>Зроби скріншот і напиши мені в Telegram <b>саме з акаунта <span id="r-nick2"></span></b> 👇</span>
+      <span id="r-claim-txt">Зроби скріншот і напиши мені в Telegram <b>саме з акаунта <span id="r-nick2"></span></b> 👇</span>
       <a class="tg" href="https://t.me/piko_ua" target="_blank" rel="noopener">✈️ Написати в Telegram</a>
     </div>
     <small id="r-nick" class="who"></small>
@@ -116,7 +125,7 @@
   <details class="odds" id="verify">
     <summary>🔍 Перевірити виграш</summary>
     <div class="vbox">
-      <small>Приз залежить тільки від ніка і дати, тож його не підробиш. Введи нік і дату зі скріншота:</small>
+      <small id="v-help">Приз залежить тільки від ніка і дати, тож його не підробиш. Введи нік і дату зі скріншота:</small>
       <input id="v-nick" maxlength="33" placeholder="@нік" autocomplete="off" autocapitalize="off" spellcheck="false">
       <input id="v-date" type="date">
       <button class="sec" id="v-go" type="button">Перевірити</button>
@@ -154,6 +163,47 @@ const PRIZES = [
   { id: "tomorrow", em: "🐣", short: "Завтра", weight: 10, color: "#5c6b7a", text: "Сьогодні без призу… спробуй завтра 😅" },
 ];
 const DAY_KEY = "piko-wheel-day", RES_KEY = "piko-wheel-prize", NICK_KEY = "piko-wheel-nick";
+
+// Вхід через Twitch. Client ID — публічний (не секрет), береться з dev.twitch.tv/console.
+// Поки він порожній, колесо працює по-старому (нік у Telegram).
+const TWITCH_CLIENT_ID = "";
+const TW = !!TWITCH_CLIENT_ID;
+const TW_REDIRECT = "https://pikoua.github.io/wheel.html";
+const TOKEN_KEY = "piko-tw-token", STATE_KEY = "piko-tw-state";
+let twNick = "";
+function twLogin() {
+  const st = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+  sessionStorage.setItem(STATE_KEY, st);
+  location.href = "https://id.twitch.tv/oauth2/authorize?" + new URLSearchParams({
+    client_id: TWITCH_CLIENT_ID, redirect_uri: TW_REDIRECT, response_type: "token", scope: "", state: st });
+}
+// після повернення з Twitch токен приходить у #access_token=...
+function twReadHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (!h.has("access_token") && !h.has("error")) return;
+  if (h.get("access_token") && h.get("state") && h.get("state") === sessionStorage.getItem(STATE_KEY))
+    localStorage.setItem(TOKEN_KEY, h.get("access_token"));
+  else if (h.has("error")) $("spin-msg").textContent = "Вхід через Twitch скасовано";
+  sessionStorage.removeItem(STATE_KEY);
+  history.replaceState(null, "", location.pathname + location.search);
+}
+// перевіряємо токен у самого Twitch і дізнаємось справжній нік
+async function twCheck() {
+  const t = localStorage.getItem(TOKEN_KEY);
+  if (!t) return "";
+  try {
+    const r = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: "OAuth " + t } });
+    if (r.status === 401) { localStorage.removeItem(TOKEN_KEY); return ""; }
+    const j = await r.json();
+    if (j.client_id !== TWITCH_CLIENT_ID || !j.login) { localStorage.removeItem(TOKEN_KEY); return ""; }
+    return String(j.login).toLowerCase();
+  } catch (e) { $("spin-msg").textContent = "Не вдалося зв'язатися з Twitch, онови сторінку"; return ""; }
+}
+function twShow() {
+  $("tw-login").classList.toggle("hidden", !!twNick);
+  $("tw-me").classList.toggle("hidden", !twNick);
+  $("tw-name").textContent = "@" + twNick;
+}
 // Час беремо з сервера (заголовок Date), щоб не можна було обдурити колесо, перевівши годинник на телефоні
 let timeOffset = 0;
 const now = () => Date.now() + timeOffset;
@@ -221,7 +271,7 @@ const validNick = n => /^[a-z0-9_]{4,32}$/.test(n);
 
 // Приз = SHA-256(нік + дата). Не залежить від пристрою, тож його можна перевірити будь-коли.
 async function prizeFor(nick, date) {
-  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`piko-wheel-v2|${date}|${nick}`)));
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${TW ? "piko-wheel-tw" : "piko-wheel-v2"}|${date}|${nick}`)));
   let r = ((h[0] << 24 >>> 0) + (h[1] << 16) + (h[2] << 8) + h[3]) / 4294967296 * TOTAL;
   for (const p of PRIZES) { if ((r -= p.weight) < 0) return p; }
   return PRIZES[PRIZES.length - 1];
@@ -232,23 +282,28 @@ function showResult(p, nick, date) {
   $("r-tag").classList.toggle("hidden", !p.legend);
   $("r-claim").classList.toggle("hidden", !(p.legend || p.claim));
   $("result").classList.toggle("legend", !!p.legend);
-  $("r-nick").textContent = `👤 @${nick}`; $("r-nick2").textContent = `@${nick}`;
+  $("r-nick").textContent = TW ? `👤 Twitch: @${nick}` : `👤 @${nick}`;
+  if (TW) {
+    $("r-claim-txt").innerHTML = "Зроби скріншот і напиши мені в Telegram 👇<br>Приз видається тільки на Twitch-акаунт <b></b> — щоб підтвердити, що це ти, напиши «приз» у чат на моєму стрімі з цього акаунта.";
+    $("r-claim-txt").querySelector("b").textContent = `@${nick}`;
+  } else $("r-nick2").textContent = `@${nick}`;
   $("r-date").textContent = `📅 ${date}`;
   $("r-next").textContent = `Наступна спроба через ${timeToMidnight()}`;
-  $("result").classList.remove("hidden"); $("nickbox").classList.add("hidden");
+  $("result").classList.remove("hidden"); $("nickbox").classList.add("hidden"); $("twbox").classList.add("hidden");
   $("spin").disabled = true; $("spin").textContent = "✅ Сьогодні вже крутив";
 }
 
 async function spin() {
   if (spinning || (localStorage.getItem(DAY_KEY) === today() && localStorage.getItem(RES_KEY) && localStorage.getItem(NICK_KEY))) return;
-  const nick = cleanNick($("nick").value);
-  if (!validNick(nick)) { $("spin-msg").textContent = "Введи свій нік у Telegram (латиницею, від 4 символів) 🙂"; $("nick").focus(); return; }
+  if (TW && !twNick) { $("spin-msg").textContent = "Спершу увійди через Twitch 👆"; return; }
+  const nick = TW ? twNick : cleanNick($("nick").value);
+  if (!validNick(nick) && !TW) { $("spin-msg").textContent = "Введи свій нік у Telegram (латиницею, від 4 символів) 🙂"; $("nick").focus(); return; }
   if (!crypto.subtle) { $("spin-msg").textContent = "Твій браузер застарий для колеса 😔"; return; }
   $("spin-msg").textContent = "";
   spinning = true; $("spin").disabled = true; $("nick").disabled = true;
   const date = today(), win = await prizeFor(nick, date);
   // запам'ятовуємо одразу, ще до кінця анімації
-  localStorage.setItem(DAY_KEY, date); localStorage.setItem(RES_KEY, win.id); localStorage.setItem(NICK_KEY, nick);
+  localStorage.setItem(DAY_KEY, date); localStorage.setItem(RES_KEY, win.id); localStorage.setItem(NICK_KEY, (TW ? "tw:" : "") + nick);
   const jitter = (Math.random() - 0.5) * win.size * 0.7;
   const target = -win.mid + jitter, base = angle % TAU;
   let delta = target - base; while (delta < 0) delta += TAU;
@@ -269,7 +324,7 @@ async function spin() {
 // Перевірка виграшу за ніком і датою
 async function verify() {
   const nick = cleanNick($("v-nick").value), d = $("v-date").value;
-  if (!validNick(nick) || !d) { $("v-out").textContent = "Введи нік і дату"; return; }
+  if (!(TW ? /^[a-z0-9_]{1,25}$/.test(nick) : validNick(nick)) || !d) { $("v-out").textContent = "Введи нік і дату"; return; }
   const [y, m, dd] = d.split("-"), date = `${dd}.${m}.${y}`;
   const p = await prizeFor(nick, date);
   $("v-out").innerHTML = "";
@@ -296,13 +351,24 @@ $("share").addEventListener("click", async () => {
 addEventListener("resize", drawWheel);
 
 drawWheel();
-$("nick").value = localStorage.getItem(NICK_KEY) ? "@" + localStorage.getItem(NICK_KEY) : "";
+if (TW) {
+  $("nickbox").classList.add("hidden"); $("twbox").classList.remove("hidden");
+  $("v-help").textContent = "Приз залежить тільки від Twitch-ніка і дати, тож його не підробиш. Введи нік і дату зі скріншота:";
+  $("v-nick").placeholder = "@нік на Twitch";
+  $("tw-login").addEventListener("click", twLogin);
+  $("tw-out").addEventListener("click", e => { e.preventDefault(); localStorage.removeItem(TOKEN_KEY); twNick = ""; twShow(); });
+  twReadHash();
+} else {
+  const sn = localStorage.getItem(NICK_KEY) || "";
+  $("nick").value = sn && !sn.startsWith("tw:") ? "@" + sn : "";
+}
 $("spin").disabled = true; $("spin").textContent = "⏳ Секунду…";
-syncTime().then(async () => {
+Promise.all([syncTime(), TW ? twCheck().then(n => { twNick = n; twShow(); }) : null]).then(async () => {
   const [d, m, y] = today().split("."); $("v-date").value = `${y}-${m}-${d}`;
-  const nick = localStorage.getItem(NICK_KEY);
-  // прокрутка зі старої версії (без ніка) недійсна — дозволяємо крутити заново вже з ніком
-  if (!nick) { localStorage.removeItem(DAY_KEY); localStorage.removeItem(RES_KEY); }
+  let nick = localStorage.getItem(NICK_KEY) || "";
+  // прокрутка зі старої версії (без ніка або в іншому режимі) недійсна — можна крутити заново
+  if (!nick || nick.startsWith("tw:") !== TW) { localStorage.removeItem(DAY_KEY); localStorage.removeItem(RES_KEY); localStorage.removeItem(NICK_KEY); nick = ""; }
+  nick = nick.replace(/^tw:/, "");
   if (localStorage.getItem(DAY_KEY) === today() && localStorage.getItem(RES_KEY) && nick && crypto.subtle) {
     const p = await prizeFor(nick, today()); angle = -p.mid; drawWheel(); showResult(p, nick, today());
   } else { $("spin").disabled = false; $("spin").textContent = "🎰 Крутити!"; }
