@@ -80,6 +80,11 @@
   .who { font-weight: 700; color: #fff !important; font-size: .95rem; }
   .vbox { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   .vout { text-align: center; font-weight: 700; min-height: 1.2em; }
+  .adminbox { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 18px; border: 1px dashed rgba(94,234,212,.6); background: rgba(20,184,166,.12); }
+  .adminbox small { color: rgba(255,255,255,.75); font-size: .8rem; text-align: center; }
+  .adminbox a { color: #5eead4; }
+  button.main.test { background: linear-gradient(135deg, #5eead4, #14b8a6); color: #042f2c; box-shadow: 0 6px 18px rgba(20,184,166,.4); font-size: 1rem; padding: 11px 24px; }
+  .testtag { background: linear-gradient(135deg, #5eead4, #14b8a6) !important; color: #042f2c !important; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -100,9 +105,14 @@
   </div>
   <button class="main" id="spin">🎰 Крутити!</button>
   <div class="lbmsg" id="spin-msg"></div>
+  <div class="adminbox hidden" id="adminbox">
+    <button class="main test" id="test-spin" type="button">🧪 Тестова прокрутка</button>
+    <small>Режим тесту PIKO · тестові прокрутки не рахуються · <a href="#" id="admin-off">вийти</a></small>
+  </div>
   <div class="result hidden" id="result">
     <div class="em" id="r-em"></div>
     <div class="tag hidden" id="r-tag">👑 ЛЕГЕНДАРНИЙ ПРИЗ</div>
+    <div class="tag testtag hidden" id="r-test">🧪 ТЕСТ — приз не дійсний</div>
     <b id="r-text"></b>
     <div class="claim hidden" id="r-claim">
       <span>Зроби скріншот і напиши мені в Telegram <b>саме з акаунта <span id="r-nick2"></span></b> 👇</span>
@@ -227,7 +237,14 @@ async function prizeFor(nick, date) {
   return PRIZES[PRIZES.length - 1];
 }
 
-function showResult(p, nick, date) {
+function showResult(p, nick, date, test) {
+  $("r-test").classList.toggle("hidden", !test);
+  if (test) {
+    $("r-em").textContent = p.em; $("r-text").textContent = p.text;
+    $("r-tag").classList.add("hidden"); $("r-claim").classList.add("hidden"); $("result").classList.remove("legend");
+    $("r-nick").textContent = "🧪 Тестова прокрутка PIKO"; $("r-date").textContent = `📅 ${today()}`; $("r-next").textContent = "";
+    $("result").classList.remove("hidden"); return;
+  }
   $("r-em").textContent = p.em; $("r-text").textContent = p.text;
   $("r-tag").classList.toggle("hidden", !p.legend);
   $("r-claim").classList.toggle("hidden", !(p.legend || p.claim));
@@ -249,6 +266,10 @@ async function spin() {
   const date = today(), win = await prizeFor(nick, date);
   // запам'ятовуємо одразу, ще до кінця анімації
   localStorage.setItem(DAY_KEY, date); localStorage.setItem(RES_KEY, win.id); localStorage.setItem(NICK_KEY, nick);
+  animateTo(win, () => showResult(win, nick, date));
+}
+
+function animateTo(win, done) {
   const jitter = (Math.random() - 0.5) * win.size * 0.7;
   const target = -win.mid + jitter, base = angle % TAU;
   let delta = target - base; while (delta < 0) delta += TAU;
@@ -261,10 +282,40 @@ async function spin() {
     else {
       spinning = false;
       if (navigator.vibrate) navigator.vibrate(win.legend ? [100, 60, 100, 60, 200] : 60);
-      showResult(win, nick, date);
+      done();
     }
   })(t0);
 }
+
+// ===== Режим тесту для PIKO (секретне посилання wheel.html#admin=…) =====
+// Тут зберігається лише хеш секрету. Тестові прокрутки позначені «ТЕСТ» і не впливають на справжні призи.
+const ADMIN_HASH = "ada2fff2f279310a5eea544e9d5a6a14e5fa5b24aca1e725b621e3f20cf55f6d", ADMIN_KEY = "piko-wheel-admin";
+async function sha256hex(t) {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+  return [...h].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function initAdmin() {
+  if (!crypto.subtle) return;
+  const m = location.hash.match(/admin=([A-Za-z0-9]+)/);
+  if (m) {
+    if (await sha256hex("piko-admin|" + m[1]) === ADMIN_HASH) localStorage.setItem(ADMIN_KEY, m[1]);
+    history.replaceState(null, "", location.pathname); // прибираємо секрет з адреси
+  }
+  const sec = localStorage.getItem(ADMIN_KEY);
+  if (!sec || await sha256hex("piko-admin|" + sec) !== ADMIN_HASH) return;
+  $("adminbox").classList.remove("hidden");
+  $("test-spin").addEventListener("click", () => {
+    if (spinning) return;
+    spinning = true;
+    const r = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 * TOTAL;
+    let acc2 = r, win = PRIZES[PRIZES.length - 1];
+    for (const p of PRIZES) { if ((acc2 -= p.weight) < 0) { win = p; break; } }
+    $("result").classList.add("hidden");
+    animateTo(win, () => showResult(win, "", "", true));
+  });
+  $("admin-off").addEventListener("click", e => { e.preventDefault(); localStorage.removeItem(ADMIN_KEY); $("adminbox").classList.add("hidden"); });
+}
+initAdmin();
 
 // Перевірка виграшу за ніком і датою
 async function verify() {
