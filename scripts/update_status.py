@@ -11,9 +11,9 @@ from datetime import datetime, timezone
 
 YT_HANDLE = os.environ.get("YT_HANDLE", "piko_ua")
 YT_CHANNEL_ID = os.environ.get("YT_CHANNEL_ID", "")  # можна вписати вручну, якщо треба
-TWITCH = os.environ.get("TWITCH_CHANNEL", "piko_ua")
+TWITCH_CHANNELS = os.environ.get("TWITCH_CHANNELS", "piko_ua,piko_wot").split(",")
 TELEGRAM = os.environ.get("TELEGRAM_CHANNEL", "piko_ua")
-TELEGRAM_POSTS = 3
+TELEGRAM_POSTS = 2
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
@@ -122,7 +122,7 @@ def main(out_path):
     cid = YT_CHANNEL_ID or safe(resolve_channel_id, YT_HANDLE)
     latest = safe(latest_long_video, cid) if cid else None
     live_id = safe(youtube_live, cid) if cid else None
-    tw = safe(twitch_live, TWITCH)
+    tw = {ch: safe(twitch_live, ch) for ch in TWITCH_CHANNELS}
     tg = safe(telegram_posts, TELEGRAM)
     status = {
         "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -132,7 +132,7 @@ def main(out_path):
             "isLive": bool(live_id),
             "liveVideoId": live_id,
         },
-        "twitch": {"channel": TWITCH, "isLive": tw},  # None = не вдалося перевірити
+        "twitch": tw,  # {канал: true/false}, None = не вдалося перевірити
         "telegram": {"channel": TELEGRAM, "posts": tg or []},
     }
     with open(out_path, "w", encoding="utf-8") as f:

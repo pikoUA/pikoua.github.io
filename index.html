@@ -159,12 +159,18 @@ const ME = {
   scheduleNote: "Зараз, на жаль, стрімити за розкладом неможливо через постійні відключення світла. Тому слідкуйте за новинами в Telegram-каналі або сповіщеннями на Twitch та YouTube.",
   snow: true,                   // новорічні сніжинки: true — є, false — прибрати
   telegram: "piko_ua",          // Telegram-канал (для блоку новин)
-  twitch: "piko_ua",            // нік на Twitch
+  twitch: "piko_ua",            // основний нік на Twitch
+  // Twitch-канали з плеєром на сайті (name — підпис на сайті)
+  twitchChannels: [
+    { channel: "piko_ua",  name: "Twitch" },
+    { channel: "piko_wot", name: "Танковий Twitch" },
+  ],
   twitchOfflineImage: "",       // своя картинка, коли Twitch не в ефірі (напр. "offline.png"); порожньо — логотип
   youtube: "piko_ua",           // нік на YouTube (без @)
   socials: [
     // icon: twitch, youtube, tiktok, telegram, donate — або будь-який емодзі
     { name: "Twitch",   icon: "twitch",   url: "https://www.twitch.tv/piko_ua" },
+    { name: "Танковий Twitch", icon: "twitch", url: "https://www.twitch.tv/piko_wot" },
     { name: "YouTube",  icon: "youtube",  url: "https://www.youtube.com/@piko_ua" },
     { name: "TikTok",   icon: "tiktok",   url: "https://www.tiktok.com/@piko.ua" },
     { name: "Telegram", icon: "telegram", url: "https://t.me/piko_ua" },
@@ -196,7 +202,7 @@ document.getElementById("app").innerHTML = `
       <p>😊 <span class="piko">${esc(ME.signature)}</span></p>
     </div>
     <div class="live-row">
-      <a id="tw-badge" class="badge" href="https://www.twitch.tv/${esc(ME.twitch)}" target="_blank" rel="noopener"><span class="dot"></span><span>Twitch: не в ефірі</span></a>
+      ${ME.twitchChannels.map((t, i) => `<a id="tw-badge-${i}" class="badge" href="https://www.twitch.tv/${esc(t.channel)}" target="_blank" rel="noopener"><span class="dot"></span><span>${esc(t.name)}: не в ефірі</span></a>`).join("")}
       <a id="yt-badge" class="badge" href="https://www.youtube.com/@${esc(ME.youtube)}" target="_blank" rel="noopener"><span class="dot"></span><span>YouTube: не в ефірі</span></a>
     </div>
   </header>
@@ -213,30 +219,24 @@ document.getElementById("app").innerHTML = `
     ${ME.schedule.length ? `<ul class="schedule">${ME.schedule.map(([d,t]) => `<li><span>${esc(d)}</span><b>${esc(t)}</b></li>`).join("")}</ul>` : ""}
     ${ME.scheduleNote ? `<div class="notice">⚡ ${esc(ME.scheduleNote)}</div>` : ""}
   </section>
-  <section class="card hidden" id="tg-card">
-    <div class="card-head">
-      <h2>📢 Новини з Telegram</h2>
-      <a class="head-link" href="https://t.me/${esc(ME.telegram)}" target="_blank" rel="noopener">Підписатись →</a>
-    </div>
-    <div class="tg-posts" id="tg-posts"></div>
-  </section>
+  ${ME.twitchChannels.map((t, i) => `
   <section class="card">
-    <h2 id="tw-title">🟣 Twitch</h2>
+    <h2 id="tw-title-${i}">🟣 ${esc(t.name)}</h2>
     <div class="video">
-      <div id="twitch-embed"></div>
-      <div id="tw-offline" class="offline${ME.twitchOfflineImage ? " custom" : ""}"${ME.twitchOfflineImage ? ` style="background-image:url('${esc(ME.twitchOfflineImage)}')"` : ""}>
+      <div id="tw-embed-${i}"></div>
+      <div id="tw-off-${i}" class="offline${ME.twitchOfflineImage ? " custom" : ""}"${ME.twitchOfflineImage ? ` style="background-image:url('${esc(ME.twitchOfflineImage)}')"` : ""}>
         ${ME.twitchOfflineImage ? "" : `<img src="${esc(ME.photo)}" alt="">`}
         <div class="row" style="flex-direction:column;align-items:center;gap:4px">
           <div class="off-title">Зараз не в ефірі</div>
-          <div class="off-sub">Підпишись на Twitch, щоб не пропустити наступний стрім</div>
+          <div class="off-sub">Підпишись на ${esc(t.name)}, щоб не пропустити наступний стрім</div>
           <div class="row">
-            <a href="https://www.twitch.tv/${esc(ME.twitch)}" target="_blank" rel="noopener">Підписатись на Twitch</a>
-            <button type="button" id="tw-show-player">Записи стрімів</button>
+            <a href="https://www.twitch.tv/${esc(t.channel)}" target="_blank" rel="noopener">Підписатись на Twitch</a>
+            <button type="button" data-show="${i}">Записи стрімів</button>
           </div>
         </div>
       </div>
     </div>
-  </section>
+  </section>`).join("")}
   <section class="card hidden" id="yt-live-card">
     <h2>🔴 Зараз в ефірі на YouTube</h2>
     <div class="video" id="yt-live"></div>
@@ -245,6 +245,13 @@ document.getElementById("app").innerHTML = `
     <h2>▶️ Останнє відео на YouTube</h2>
     <div class="video" id="yt-latest"></div>
     <div class="video-title" id="yt-latest-title"></div>
+  </section>
+  <section class="card hidden" id="tg-card">
+    <div class="card-head">
+      <h2>📢 Новини з Telegram</h2>
+      <a class="head-link" href="https://t.me/${esc(ME.telegram)}" target="_blank" rel="noopener">Підписатись →</a>
+    </div>
+    <div class="tg-posts" id="tg-posts"></div>
   </section>
  </div>
   <footer>© ${new Date().getFullYear()} ${esc(ME.name)}</footer>
@@ -259,15 +266,19 @@ function setBadge(id, label, isLive) {
   b.classList.toggle("live", !!isLive);
   b.lastElementChild.textContent = `${label}: ${isLive ? "в ефірі" : "не в ефірі"}`;
 }
-function setTwitchLive(isLive) {
-  setBadge("tw-badge", "Twitch", isLive);
-  document.getElementById("tw-title").textContent = isLive ? "🔴 Зараз в ефірі на Twitch" : "🟣 Twitch";
-  document.getElementById("tw-offline").classList.toggle("hidden", !!isLive);
+const twLive = ME.twitchChannels.map(() => false);
+function setTwitchLive(i, isLive) {
+  const t = ME.twitchChannels[i];
+  twLive[i] = !!isLive;
+  setBadge(`tw-badge-${i}`, t.name, isLive);
+  document.getElementById(`tw-title-${i}`).textContent = isLive ? `🔴 Зараз в ефірі: ${t.name}` : `🟣 ${t.name}`;
+  document.getElementById(`tw-off-${i}`).classList.toggle("hidden", !!isLive);
 }
-document.getElementById("tw-show-player").addEventListener("click", () => {
-  if (online) document.getElementById("tw-offline").classList.add("hidden");
-  else window.open(`https://www.twitch.tv/${ME.twitch}/videos`, "_blank");
-});
+document.querySelectorAll("[data-show]").forEach(btn => btn.addEventListener("click", () => {
+  const i = +btn.dataset.show;
+  if (online) document.getElementById(`tw-off-${i}`).classList.add("hidden");
+  else window.open(`https://www.twitch.tv/${ME.twitchChannels[i].channel}/videos`, "_blank");
+}));
 function placeholder(el, html) { el.innerHTML = `<div class="placeholder">${html}</div>`; }
 function ytFrame(src, title) {
   return `<iframe src="${src}" title="${esc(title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>`;
@@ -275,26 +286,26 @@ function ytFrame(src, title) {
 
 // Twitch: плеєр + статус у реальному часі
 (function initTwitch() {
-  const el = document.getElementById("twitch-embed");
+  const els = ME.twitchChannels.map((_, i) => document.getElementById(`tw-embed-${i}`));
   if (!online) {
-    placeholder(el, `Плеєр Twitch з'явиться, коли сайт буде в інтернеті.<br><a href="https://www.twitch.tv/${esc(ME.twitch)}" target="_blank">Відкрити Twitch</a>`);
+    els.forEach((el, i) => placeholder(el, `Плеєр Twitch з'явиться, коли сайт буде в інтернеті.`));
     return;
   }
   const s = document.createElement("script");
   s.src = "https://embed.twitch.tv/embed/v1.js";
-  s.onload = () => {
-    const embed = new Twitch.Embed("twitch-embed", {
-      width: "100%", height: "100%", channel: ME.twitch, layout: "video",
+  s.onload = () => ME.twitchChannels.forEach((t, i) => {
+    const embed = new Twitch.Embed(`tw-embed-${i}`, {
+      width: "100%", height: "100%", channel: t.channel, layout: "video",
       autoplay: false, muted: true, parent: [location.hostname],
     });
     const hook = (target) => {
-      target.addEventListener(Twitch.Player.ONLINE, () => setTwitchLive(true));
-      target.addEventListener(Twitch.Player.OFFLINE, () => setTwitchLive(false));
+      target.addEventListener(Twitch.Player.ONLINE, () => setTwitchLive(i, true));
+      target.addEventListener(Twitch.Player.OFFLINE, () => setTwitchLive(i, false));
     };
     hook(embed);
     embed.addEventListener(Twitch.Embed.VIDEO_READY, () => hook(embed.getPlayer()));
-  };
-  s.onerror = () => placeholder(el, `<a href="https://www.twitch.tv/${esc(ME.twitch)}" target="_blank">Дивитись на Twitch</a>`);
+  });
+  s.onerror = () => els.forEach((el, i) => placeholder(el, `<a href="https://www.twitch.tv/${esc(ME.twitchChannels[i].channel)}" target="_blank">Дивитись на Twitch</a>`));
   document.head.appendChild(s);
 })();
 
@@ -339,7 +350,8 @@ async function loadStatus() {
   renderTelegram((st && st.telegram && st.telegram.posts) || []);
 
   // запасний статус Twitch, поки плеєр не завантажився
-  if (st && st.twitch && st.twitch.isLive && !document.getElementById("tw-badge").classList.contains("live")) setTwitchLive(true);
+  const twSt = (st && st.twitch) || {};
+  ME.twitchChannels.forEach((t, i) => { if (twSt[t.channel] && !twLive[i]) setTwitchLive(i, true); });
 }
 // Telegram: останні пости каналу через офіційний віджет Telegram
 let lastTgKey = "";
