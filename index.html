@@ -19,6 +19,20 @@
     display: flex; justify-content: center; padding: 48px 16px;
   }
   main { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 20px; }
+  /* телефон: одна колонка — профіль, стріми/відео, соцмережі */
+  .side, .content { display: contents; }
+  .side header { order: 1; } .content > * { order: 2; } .side .socials-card { order: 3; } main > footer { order: 4; }
+  /* комп'ютер: дві колонки — зліва профіль і соцмережі, справа стріми та відео */
+  @media (min-width: 1000px) {
+    body { padding: 40px 32px; }
+    main { max-width: 1240px; display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .side, .content { display: flex; flex-direction: column; gap: 24px; }
+    main > footer { grid-column: 1 / -1; }
+    .card { padding: 30px; }
+    h2 { font-size: 1.25rem; }
+    .socials { grid-template-columns: 1fr; }
+  }
+  @media (min-width: 1400px) { main { max-width: 1320px; grid-template-columns: 400px minmax(0, 1fr); } }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; }
   header.card { text-align: center; }
   .avatar {
@@ -50,7 +64,31 @@
   .badge.live { color: #fff; background: #e53935; border-color: #e53935; }
   .badge.live .dot { background: #fff; animation: pulse 1.2s infinite; }
   @keyframes pulse { 50% { opacity: .3; } }
-  .video { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+  .video { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+  .offline {
+    position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; text-align: center; padding: 20px; color: #fff;
+    background: radial-gradient(circle at 50% 40%, #8e1418 0%, #3a080a 55%, #12090a 100%);
+  }
+  .offline.custom { background-size: cover; background-position: center; justify-content: flex-end; }
+  .offline img { width: 34%; max-width: 170px; aspect-ratio: 1; border-radius: 50%; filter: grayscale(.35); opacity: .9; }
+  .offline .off-title { font-weight: 700; font-size: clamp(1rem, 2.4vw, 1.4rem); display: flex; align-items: center; gap: 8px; }
+  .offline .off-title::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #9aa3b2; }
+  .offline .off-sub { color: rgba(255,255,255,.75); font-size: .92rem; }
+  .offline a, .offline button {
+    margin-top: 4px; padding: 8px 16px; border-radius: 999px; border: 0; cursor: pointer; font: inherit; font-size: .92rem; font-weight: 600;
+    background: #9146ff; color: #fff; text-decoration: none;
+  }
+  .offline .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .offline button { background: rgba(255,255,255,.14); }
+  @media (max-width: 640px) {
+    .offline { padding: 8px; gap: 6px; }
+    .offline img { width: 22%; }
+    .offline .off-sub, .offline button { display: none; }
+    .offline .off-title { font-size: .98rem; }
+    .offline a, .offline button { margin-top: 2px; padding: 6px 12px; font-size: .82rem; }
+  }
+  .offline.custom > .row { background: rgba(0,0,0,.6); padding: 12px 16px; border-radius: 16px; }
   .video iframe, .video > div { width: 100%; height: 100%; border: 0; }
   .video iframe { display: block; }
   .video-title { margin-top: 10px; color: var(--text); font-weight: 500; }
@@ -97,6 +135,7 @@ const ME = {
   scheduleNote: "Зараз, на жаль, стрімити за розкладом неможливо через постійні відключення світла. Тому слідкуйте за новинами в Telegram-каналі або сповіщеннями на Twitch та YouTube.",
   snow: true,                   // новорічні сніжинки: true — є, false — прибрати
   twitch: "piko_ua",            // нік на Twitch
+  twitchOfflineImage: "",       // своя картинка, коли Twitch не в ефірі (напр. "offline.png"); порожньо — логотип
   youtube: "piko_ua",           // нік на YouTube (без @)
   socials: [
     { name: "Twitch",   icon: "🟣", url: "https://www.twitch.tv/piko_ua" },
@@ -111,6 +150,7 @@ const ME = {
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 document.title = ME.name;
 document.getElementById("app").innerHTML = `
+ <aside class="side">
   <header class="card">
     <img class="avatar" src="${esc(ME.photo)}" alt="${esc(ME.name)}">
     <h1>${esc(ME.name)}</h1>
@@ -125,6 +165,14 @@ document.getElementById("app").innerHTML = `
       <a id="yt-badge" class="badge" href="https://www.youtube.com/@${esc(ME.youtube)}" target="_blank" rel="noopener"><span class="dot"></span><span>YouTube: не в ефірі</span></a>
     </div>
   </header>
+  <section class="card socials-card">
+    <h2>Мої соцмережі</h2>
+    <div class="socials">${ME.socials.map(s => `
+      <a href="${esc(s.url)}" target="_blank" rel="noopener"><span class="icon">${s.icon}</span>${esc(s.name)}</a>`).join("")}
+    </div>
+  </section>
+ </aside>
+ <div class="content">
   <section class="card">
     <h2>📅 Розклад стрімів</h2>
     ${ME.schedule.length ? `<ul class="schedule">${ME.schedule.map(([d,t]) => `<li><span>${esc(d)}</span><b>${esc(t)}</b></li>`).join("")}</ul>` : ""}
@@ -137,7 +185,20 @@ document.getElementById("app").innerHTML = `
   </section>
   <section class="card">
     <h2 id="tw-title">🟣 Twitch</h2>
-    <div class="video"><div id="twitch-embed"></div></div>
+    <div class="video">
+      <div id="twitch-embed"></div>
+      <div id="tw-offline" class="offline${ME.twitchOfflineImage ? " custom" : ""}"${ME.twitchOfflineImage ? ` style="background-image:url('${esc(ME.twitchOfflineImage)}')"` : ""}>
+        ${ME.twitchOfflineImage ? "" : `<img src="${esc(ME.photo)}" alt="">`}
+        <div class="row" style="flex-direction:column;align-items:center;gap:4px">
+          <div class="off-title">Зараз не в ефірі</div>
+          <div class="off-sub">Підпишись на Twitch, щоб не пропустити наступний стрім</div>
+          <div class="row">
+            <a href="https://www.twitch.tv/${esc(ME.twitch)}" target="_blank" rel="noopener">Підписатись на Twitch</a>
+            <button type="button" id="tw-show-player">Записи стрімів</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
   <section class="card hidden" id="yt-live-card">
     <h2>🔴 Зараз в ефірі на YouTube</h2>
@@ -148,12 +209,7 @@ document.getElementById("app").innerHTML = `
     <div class="video" id="yt-latest"></div>
     <div class="video-title" id="yt-latest-title"></div>
   </section>
-  <section class="card">
-    <h2>Мої соцмережі</h2>
-    <div class="socials">${ME.socials.map(s => `
-      <a href="${esc(s.url)}" target="_blank" rel="noopener"><span class="icon">${s.icon}</span>${esc(s.name)}</a>`).join("")}
-    </div>
-  </section>
+ </div>
   <footer>© ${new Date().getFullYear()} ${esc(ME.name)}</footer>
 `;
 
@@ -169,7 +225,12 @@ function setBadge(id, label, isLive) {
 function setTwitchLive(isLive) {
   setBadge("tw-badge", "Twitch", isLive);
   document.getElementById("tw-title").textContent = isLive ? "🔴 Зараз в ефірі на Twitch" : "🟣 Twitch";
+  document.getElementById("tw-offline").classList.toggle("hidden", !!isLive);
 }
+document.getElementById("tw-show-player").addEventListener("click", () => {
+  if (online) document.getElementById("tw-offline").classList.add("hidden");
+  else window.open(`https://www.twitch.tv/${ME.twitch}/videos`, "_blank");
+});
 function placeholder(el, html) { el.innerHTML = `<div class="placeholder">${html}</div>`; }
 function ytFrame(src, title) {
   return `<iframe src="${src}" title="${esc(title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>`;
