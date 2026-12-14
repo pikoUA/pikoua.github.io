@@ -29,7 +29,7 @@ jobs:
           YT_CHANNEL_ID: UC-JIqPGsAzCUCQcFjSFNRGQ   # канал piko_ua на YouTube
         run: |
           mkdir _site
-          cp index.html news.html countdown.html game.html games.html catch.html memory.html snake.html wheel.html avatar.png favicon.png apple-touch-icon.png _site/
+          cp index.html news.html countdown.html game.html games.html catch.html memory.html snake.html wheel.html 2048.html avatar.png favicon.png apple-touch-icon.png _site/
           python3 scripts/update_status.py _site/status.json
           python3 scripts/update_news.py _site/news.json
       - uses: actions/configure-pages@v5

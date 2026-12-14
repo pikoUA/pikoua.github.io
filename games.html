@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="PIKO">
 <meta property="og:url" content="https://pikoua.github.io/games.html">
 <meta property="og:title" content="🕹️ Міні-ігри з PIKO">
-<meta property="og:description" content="5 міні-ігор просто в браузері. Побий мій рекорд!">
+<meta property="og:description" content="6 міні-ігор просто в браузері. Побий мій рекорд!">
 <meta property="og:image" content="https://pikoua.github.io/avatar.png">
 <meta name="twitter:card" content="summary">
 <style>
@@ -71,6 +71,8 @@ const GAMES = [
     bg: "linear-gradient(135deg, #1fa971, #0b5a3b)", rec: () => { const v = +localStorage.getItem("piko-memory-best"); return v ? `Рекорд: ${v.toFixed(1)} с` : ""; } },
   { href: "snake.html", title: "Змійка PIKO", desc: "Збирай донати і не врізайся в себе", ico: "🐍", bgi: "💛",
     bg: "linear-gradient(135deg, #f2a516, #8a4b05)", rec: () => num("piko-snake-best", " 💛") },
+  { href: "2048.html", title: "2048 PIKO", desc: "З'єднуй плитки і пройди шлях від новачка до PIKO 👑", ico: "🔢", bgi: "👑",
+    bg: "linear-gradient(135deg, #6d28d9, #2a0f4d)", rec: () => num("piko-2048-best", " очок") },
   { href: "wheel.html", title: "Колесо фортуни", desc: "Крути раз на день — що тобі випаде сьогодні?", ico: "🎡", bgi: "🎰",
     bg: "linear-gradient(135deg, #8b5cf6, #3e1c8c)", rec: () => {
       const d = localStorage.getItem("piko-wheel-day"); const today = new Date().toLocaleDateString("uk-UA");
