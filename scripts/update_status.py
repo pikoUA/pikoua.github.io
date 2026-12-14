@@ -98,8 +98,14 @@ def parse_twitch_live(html):
     return '"isLiveBroadcast":true' in html
 
 
-def twitch_live(channel):
-    return parse_twitch_live(get(f"https://www.twitch.tv/{channel}"))
+def parse_twitch_avatar(html):
+    m = re.search(r'<meta (?:property|name)="og:image" content="(https://static-cdn\.jtvnw\.net/[^"]+)"', html)
+    return m.group(1) if m else None
+
+
+def twitch_info(channel):
+    html = get(f"https://www.twitch.tv/{channel}")
+    return parse_twitch_live(html), parse_twitch_avatar(html)
 
 
 def parse_telegram_posts(html, channel, limit=TELEGRAM_POSTS):
@@ -122,7 +128,9 @@ def main(out_path):
     cid = YT_CHANNEL_ID or safe(resolve_channel_id, YT_HANDLE)
     latest = safe(latest_long_video, cid) if cid else None
     live_id = safe(youtube_live, cid) if cid else None
-    tw = {ch: safe(twitch_live, ch) for ch in TWITCH_CHANNELS}
+    tw_info = {ch: safe(twitch_info, ch) or (None, None) for ch in TWITCH_CHANNELS}
+    tw = {ch: info[0] for ch, info in tw_info.items()}
+    tw_avatars = {ch: info[1] for ch, info in tw_info.items() if info[1]}
     tg = safe(telegram_posts, TELEGRAM)
     status = {
         "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -133,6 +141,7 @@ def main(out_path):
             "liveVideoId": live_id,
         },
         "twitch": tw,  # {канал: true/false}, None = не вдалося перевірити
+        "twitchAvatars": tw_avatars,  # {канал: посилання на аватарку}
         "telegram": {"channel": TELEGRAM, "posts": tg or []},
     }
     with open(out_path, "w", encoding="utf-8") as f:

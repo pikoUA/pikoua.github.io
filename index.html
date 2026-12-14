@@ -162,8 +162,11 @@ const ME = {
   twitch: "piko_ua",            // основний нік на Twitch
   // Twitch-канали з плеєром на сайті (name — підпис на сайті)
   twitchChannels: [
+    // photo: картинка, коли не в ефірі ("twitch" — аватарка з Twitch-каналу, порожньо — логотип PIKO)
+    // bg: колір фону цієї картинки
     { channel: "piko_ua",  name: "Twitch" },
-    { channel: "piko_wot", name: "Танковий Twitch" },
+    { channel: "piko_wot", name: "Танковий Twitch", photo: "twitch",
+      bg: "radial-gradient(circle at 50% 40%, #56682a 0%, #2a3414 55%, #101408 100%)" },
   ],
   twitchOfflineImage: "",       // своя картинка, коли Twitch не в ефірі (напр. "offline.png"); порожньо — логотип
   youtube: "piko_ua",           // нік на YouTube (без @)
@@ -224,8 +227,8 @@ document.getElementById("app").innerHTML = `
     <h2 id="tw-title-${i}">🟣 ${esc(t.name)}</h2>
     <div class="video">
       <div id="tw-embed-${i}"></div>
-      <div id="tw-off-${i}" class="offline${ME.twitchOfflineImage ? " custom" : ""}"${ME.twitchOfflineImage ? ` style="background-image:url('${esc(ME.twitchOfflineImage)}')"` : ""}>
-        ${ME.twitchOfflineImage ? "" : `<img src="${esc(ME.photo)}" alt="">`}
+      <div id="tw-off-${i}" class="offline${ME.twitchOfflineImage ? " custom" : ""}" style="${ME.twitchOfflineImage ? `background-image:url('${esc(ME.twitchOfflineImage)}')` : (t.bg ? `background:${esc(t.bg)}` : "")}">
+        ${ME.twitchOfflineImage ? "" : `<img id="tw-pic-${i}" src="${esc(t.photo && t.photo !== "twitch" ? t.photo : ME.photo)}" alt=""${t.photo === "twitch" ? ' style="visibility:hidden"' : ""}>`}
         <div class="row" style="flex-direction:column;align-items:center;gap:4px">
           <div class="off-title">Зараз не в ефірі</div>
           <div class="off-sub">Підпишись на ${esc(t.name)}, щоб не пропустити наступний стрім</div>
@@ -351,6 +354,13 @@ async function loadStatus() {
 
   // запасний статус Twitch, поки плеєр не завантажився
   const twSt = (st && st.twitch) || {};
+  const avatars = (st && st.twitchAvatars) || {};
+  ME.twitchChannels.forEach((t, i) => {
+    const pic = document.getElementById(`tw-pic-${i}`);
+    if (!pic || t.photo !== "twitch") return;
+    if (avatars[t.channel] && pic.getAttribute("src") !== avatars[t.channel]) pic.src = avatars[t.channel];
+    pic.style.visibility = "visible"; // якщо аватарки немає — залишиться логотип PIKO
+  });
   ME.twitchChannels.forEach((t, i) => { if (twSt[t.channel] && !twLive[i]) setTwitchLive(i, true); });
 }
 // Telegram: останні пости каналу через офіційний віджет Telegram
