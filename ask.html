@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Анонімне питання — PIKO</title>
+<meta name="description" content="Постав PIKO безкоштовне анонімне питання. Відповіді — на стрімі!">
+<meta name="theme-color" content="#0b3b3a">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PIKO">
+<meta property="og:url" content="https://pikoua.github.io/ask.html">
+<meta property="og:title" content="❓ Безкоштовне анонімне питання PIKO">
+<meta property="og:description" content="Запитай що завгодно — анонімно. Відповіді на стрімі!">
+<meta property="og:image" content="https://pikoua.github.io/avatar.png">
+<meta name="twitter:card" content="summary">
+<style>
+  html { background: #041615; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; min-height: 100vh; line-height: 1.5;
+    background: radial-gradient(ellipse at 50% 0%, #14b8a6 0%, #0b4a46 45%, #041615 100%) fixed;
+    display: flex; justify-content: center; padding: 16px 14px 32px;
+  }
+  main { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 16px; }
+  .back {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 600; font-size: .95rem;
+    padding: 6px 12px 6px 6px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(255,255,255,.08);
+  }
+  .back img { width: 28px; height: 28px; border-radius: 50%; }
+  header { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  header .logo { width: 84px; height: 84px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(255,255,255,.2), 0 10px 30px rgba(0,0,0,.4); }
+  h1 { font-size: clamp(1.6rem, 6vw, 2.2rem); line-height: 1.2; }
+  header p { color: rgba(255,255,255,.8); }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .badges span { font-size: .85rem; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); }
+  form, .done {
+    background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.14); border-radius: 22px; padding: 18px;
+    display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 34px rgba(0,0,0,.35);
+  }
+  label { font-weight: 700; }
+  textarea {
+    width: 100%; min-height: 150px; resize: vertical; font: inherit; font-size: 1.05rem; color: #fff; padding: 14px 16px; border-radius: 16px; outline: none;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22);
+  }
+  textarea:focus { border-color: #5eead4; box-shadow: 0 0 0 3px rgba(94,234,212,.2); }
+  textarea::placeholder { color: rgba(255,255,255,.45); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .count { font-size: .85rem; color: rgba(255,255,255,.6); font-variant-numeric: tabular-nums; }
+  .ideas { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ideas button { font: inherit; font-size: .85rem; color: #fff; cursor: pointer; padding: 6px 11px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px dashed rgba(255,255,255,.3); }
+  .ideas button:hover { background: rgba(255,255,255,.18); }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  button.main {
+    font: inherit; font-weight: 800; font-size: 1.1rem; border: 0; cursor: pointer; padding: 14px 26px; border-radius: 999px;
+    background: linear-gradient(135deg, #5eead4, #14b8a6); color: #042f2c; box-shadow: 0 6px 18px rgba(20,184,166,.4);
+  }
+  button.main:disabled { opacity: .6; cursor: default; }
+  .msg { min-height: 1.3em; font-weight: 600; color: #fde68a; text-align: center; }
+  .done { align-items: center; text-align: center; }
+  .done .em { font-size: 3.2rem; line-height: 1; }
+  .done b { font-size: 1.3rem; }
+  .done p { color: rgba(255,255,255,.8); }
+  .sec { font: inherit; font-weight: 700; color: #fff; cursor: pointer; padding: 11px 22px; border-radius: 999px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.24); text-decoration: none; }
+  .note { font-size: .85rem; color: rgba(255,255,255,.62); text-align: center; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./"><img src="avatar.png" alt="">← На головну</a>
+  <header>
+    <img class="logo" src="avatar.png" alt="PIKO">
+    <h1>❓ Безкоштовне анонімне питання</h1>
+    <p>Запитай мене що завгодно — про стріми, ігри, життя. Найцікавіші питання розберу на стрімі!</p>
+    <div class="badges"><span>🕶️ Анонімно</span><span>💸 Безкоштовно</span><span>🎙️ Відповідь на стрімі</span></div>
+  </header>
+
+  <form id="form" autocomplete="off">
+    <label for="q">Твоє питання</label>
+    <textarea id="q" maxlength="600" placeholder="Напиши своє питання тут…" required></textarea>
+    <input class="hp" id="hp" tabindex="-1" aria-hidden="true" placeholder="Не заповнюй це поле">
+    <div class="row">
+      <div class="ideas" id="ideas">
+        <button type="button">🎮 Яка твоя улюблена гра?</button>
+        <button type="button">🎙️ Як ти почав стрімити?</button>
+        <button type="button">💡 Порада новачку</button>
+      </div>
+      <span class="count" id="count">0/600</span>
+    </div>
+    <button class="main" id="send" type="submit">📨 Надіслати анонімно</button>
+    <div class="msg" id="msg"></div>
+  </form>
+
+  <div class="done hidden" id="done">
+    <div class="em">✅</div>
+    <b>Питання надіслано!</b>
+    <p>Дякую 💛 Слідкуй за стрімами — можливо, саме твоє питання я розберу в ефірі.</p>
+    <button class="sec" id="more" type="button">✍️ Ще одне питання</button>
+  </div>
+
+  <div class="note">🔒 Я не бачу імені, акаунта чи контактів того, хто питає — тільки текст питання.<br>Будь ласка, без образ і спаму 🙏</div>
+</main>
+<script src="form.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const CD_KEY = "piko-ask-last";
+$("q").addEventListener("input", () => $("count").textContent = `${$("q").value.length}/600`);
+$("ideas").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  $("q").value = b.textContent.replace(/^\S+\s/, ""); $("q").focus(); $("q").dispatchEvent(new Event("input"));
+});
+if (!PIKO_FORM_READY) { $("send").disabled = true; $("msg").textContent = "⏳ Форма запрацює найближчим часом"; }
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = $("q").value.trim();
+  if ($("hp").value) return; // бот
+  if (text.length < 3) { $("msg").textContent = "Напиши хоча б кілька слів 🙂"; return; }
+  const left = pikoCooldownLeft(CD_KEY);
+  if (left) { $("msg").textContent = `Зачекай ${left} с перед наступним питанням ⏳`; return; }
+  $("send").disabled = true; $("msg").textContent = "Надсилаю…";
+  try {
+    await pikoSend({ type: "❓ Анонімне питання", text, contact: "анонім" });
+    pikoMarkSent(CD_KEY);
+    $("form").classList.add("hidden"); $("done").classList.remove("hidden"); $("q").value = ""; $("count").textContent = "0/600"; $("msg").textContent = "";
+  } catch (err) { $("msg").textContent = "Не вдалося надіслати 😔 Перевір інтернет і спробуй ще раз"; }
+  $("send").disabled = !PIKO_FORM_READY;
+});
+$("more").addEventListener("click", () => { $("done").classList.add("hidden"); $("form").classList.remove("hidden"); $("q").focus(); });
+</script>
+</body>
+</html>
