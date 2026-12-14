@@ -104,22 +104,22 @@
 const $ = id => document.getElementById(id);
 // weight = шанс у відсотках (разом 100)
 const PRIZES = [
-  { id: "legend", em: "👑", short: "ГОЛОВНИЙ", weight: 5, color: "#ffc61a", legend: true,
+  { id: "legend", em: "👑", short: "ГОЛОВНИЙ", weight: 2, color: "#ffc61a", legend: true,
     text: "ТИ ВИГРАВ ГОЛОВНИЙ ПРИЗ! Можеш замовити гру на стрім на 1 годинку 🎮" },
-  { id: "money", em: "💵", short: "100.000$", weight: 20, color: "#16a34a", claim: true,
+  { id: "money", em: "💵", short: "100.000$", weight: 8, color: "#16a34a", claim: true,
     text: "Ти виграв гроші на Quant RP — 100.000$!" },
-  { id: "moder", em: "😎", short: "Модер", weight: 6.875, color: "#e0313b", text: "Сьогодні ти модератор чату!" },
-  { id: "art", em: "💥", short: "Артовод", weight: 10, color: "#64748b",
+  { id: "moder", em: "😎", short: "Модер", weight: 10, color: "#e0313b", text: "Сьогодні ти модератор чату!" },
+  { id: "art", em: "💥", short: "Артовод", weight: 5, color: "#64748b",
     text: "Ти артовод — виграв 3 бої на арті!" },
-  { id: "like", em: "💛", short: "Лайк", weight: 6.875, color: "#f2a516", text: "Ти винен PIKO лайк під відео 😄" },
-  { id: "luck", em: "🍀", short: "Удача", weight: 6.875, color: "#1fa971", text: "Сьогодні ти знайдеш гроші!" },
-  { id: "quant", em: "🎭", short: "Квант РП", weight: 10, color: "#0ea5e9", claim: true,
+  { id: "like", em: "💛", short: "Лайк", weight: 10, color: "#f2a516", text: "Ти винен PIKO лайк під відео 😄" },
+  { id: "luck", em: "🍀", short: "Удача", weight: 10, color: "#1fa971", text: "Сьогодні ти знайдеш гроші!" },
+  { id: "quant", em: "🎭", short: "Квант РП", weight: 5, color: "#0ea5e9", claim: true,
     text: "Квант РП майстер — придумай завдання для PIKO на Quant RP на 10–15 хвилинок!" },
-  { id: "viewer", em: "🏆", short: "Глядач дня", weight: 6.875, color: "#2f80ed", text: "Ти — глядач дня!" },
-  { id: "hug", em: "🤗", short: "Обійми", weight: 6.875, color: "#d63384", text: "Віртуальні обійми від PIKO!" },
-  { id: "stream", em: "📺", short: "Стрім", weight: 6.875, color: "#9146ff", text: "Твоє завдання — прийти на наступний стрім" },
-  { id: "fire", em: "🔥", short: "Вогонь", weight: 6.875, color: "#ff6b3d", text: "Сьогодні в тебе вогняний день — без лагів і дисконектів!" },
-  { id: "tomorrow", em: "🐣", short: "Завтра", weight: 6.875, color: "#5c6b7a", text: "Сьогодні без призу… спробуй завтра 😅" },
+  { id: "viewer", em: "🏆", short: "Глядач дня", weight: 10, color: "#2f80ed", text: "Ти — глядач дня!" },
+  { id: "hug", em: "🤗", short: "Обійми", weight: 10, color: "#d63384", text: "Віртуальні обійми від PIKO!" },
+  { id: "stream", em: "📺", short: "Стрім", weight: 10, color: "#9146ff", text: "Твоє завдання — прийти на наступний стрім" },
+  { id: "fire", em: "🔥", short: "Вогонь", weight: 10, color: "#ff6b3d", text: "Сьогодні в тебе вогняний день — без лагів і дисконектів!" },
+  { id: "tomorrow", em: "🐣", short: "Завтра", weight: 10, color: "#5c6b7a", text: "Сьогодні без призу… спробуй завтра 😅" },
 ];
 const DAY_KEY = "piko-wheel-day", RES_KEY = "piko-wheel-prize";
 const today = () => new Date().toLocaleDateString("uk-UA");
