@@ -185,8 +185,6 @@
   .card-head h2 { margin-bottom: 0; }
   .head-link { color: #26A5E4; text-decoration: none; font-weight: 600; font-size: .92rem; white-space: nowrap; }
   .head-link:hover { text-decoration: underline; }
-  .tg-posts { display: flex; flex-direction: column; gap: 12px; }
-  .tg-posts iframe { width: 100% !important; min-width: 0 !important; border-radius: 12px; }
   .schedule { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
   .schedule li { display: flex; justify-content: space-between; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; }
   .notice {
@@ -233,7 +231,6 @@ const ME = {
   donate: "https://piko.donatik.ua", // посилання для великої жовтої кнопки «Донатік»
   goatcounter: "piko",          // код статистики на goatcounter.com (порожньо — вимкнути лічильник)
   snow: true,                   // новорічні сніжинки: true — є, false — прибрати
-  telegram: "piko_ua",          // Telegram-канал (для блоку новин)
   twitch: "piko_ua",            // основний нік на Twitch
   // Twitch-канали з плеєром на сайті (name — підпис на сайті)
   twitchChannels: [
@@ -340,13 +337,6 @@ document.getElementById("app").innerHTML = `
     <div class="video" id="yt-latest"></div>
     <div class="video-title" id="yt-latest-title"></div>
   </section>
-  <section class="card hidden" id="tg-card">
-    <div class="card-head">
-      <h2>${iconHtml("telegram")}<span>Новини з Telegram</span></h2>
-      <a class="head-link" href="https://t.me/${esc(ME.telegram)}" target="_blank" rel="noopener">Підписатись →</a>
-    </div>
-    <div class="tg-posts" id="tg-posts"></div>
-  </section>
  </div>
   <footer>
     <div class="views hidden" id="views">👀 Переглядів сайту: <b id="views-count">—</b></div>
@@ -446,8 +436,6 @@ async function loadStatus() {
     liveCard.classList.add("hidden");
   }
 
-  renderTelegram((st && st.telegram && st.telegram.posts) || []);
-
   // запасний статус Twitch, поки плеєр не завантажився
   const twSt = (st && st.twitch) || {};
   const avatars = (st && st.twitchAvatars) || {};
@@ -459,30 +447,6 @@ async function loadStatus() {
   });
   ME.twitchChannels.forEach((t, i) => { if (twSt[t.channel] && !twLive[i]) setTwitchLive(i, true); });
 }
-// Telegram: останні пости каналу через офіційний віджет Telegram
-let lastTgKey = "";
-function renderTelegram(posts) {
-  const card = document.getElementById("tg-card");
-  const key = posts.join(",");
-  if (!posts.length || !online) { card.classList.add("hidden"); return; }
-  card.classList.remove("hidden");
-  if (key === lastTgKey) return;
-  lastTgKey = key;
-  const box = document.getElementById("tg-posts");
-  box.innerHTML = "";
-  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
-  for (const post of posts) {
-    const sc = document.createElement("script");
-    sc.async = true;
-    sc.src = "https://telegram.org/js/telegram-widget.js?22";
-    sc.dataset.telegramPost = post;
-    sc.dataset.width = "100%";
-    sc.dataset.userpic = "true";
-    if (dark) sc.dataset.dark = "1";
-    box.appendChild(sc);
-  }
-}
-
 // кнопка «Ігрові новини»: показуємо найсвіжіший заголовок
 fetch(`news.json?t=${Date.now()}`, { cache: "no-store" }).then(r => r.json()).then(d => {
   const n = d && d.items && d.items[0];

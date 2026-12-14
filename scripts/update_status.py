@@ -131,7 +131,6 @@ def main(out_path):
     tw_info = {ch: safe(twitch_info, ch) or (None, None) for ch in TWITCH_CHANNELS}
     tw = {ch: info[0] for ch, info in tw_info.items()}
     tw_avatars = {ch: info[1] for ch, info in tw_info.items() if info[1]}
-    tg = safe(telegram_posts, TELEGRAM)
     status = {
         "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "youtube": {
@@ -142,7 +141,6 @@ def main(out_path):
         },
         "twitch": tw,  # {канал: true/false}, None = не вдалося перевірити
         "twitchAvatars": tw_avatars,  # {канал: посилання на аватарку}
-        "telegram": {"channel": TELEGRAM, "posts": tg or []},
     }
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(status, f, ensure_ascii=False, indent=2)
