@@ -123,7 +123,19 @@ const PRIZES = [
   { id: "tomorrow", em: "🐣", short: "Завтра", weight: 10, color: "#5c6b7a", text: "Сьогодні без призу… спробуй завтра 😅" },
 ];
 const DAY_KEY = "piko-wheel-day", RES_KEY = "piko-wheel-prize";
-const today = () => new Date().toLocaleDateString("uk-UA");
+// Час беремо з сервера (заголовок Date), щоб не можна було обдурити колесо, перевівши годинник на телефоні
+let timeOffset = 0;
+const now = () => Date.now() + timeOffset;
+const KYIV = { timeZone: "Europe/Kyiv" };
+const today = () => new Date(now()).toLocaleDateString("uk-UA", KYIV);
+async function syncTime() {
+  try {
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch(location.pathname + "?t=" + Date.now(), { method: "HEAD", cache: "no-store", signal: ctl.signal });
+    const d = Date.parse(r.headers.get("Date"));
+    if (d) timeOffset = d - Date.now();
+  } catch (e) {}
+}
 const cv = $("cv"), ctx = cv.getContext("2d");
 const TAU = Math.PI * 2, TOTAL = PRIZES.reduce((a, p) => a + p.weight, 0);
 // сектори: старт (від стрілки, за годинниковою) і ширина
@@ -167,8 +179,9 @@ function shade(hex, pct) {
 }
 
 function timeToMidnight() {
-  const now = new Date(), m = new Date(now); m.setHours(24, 0, 0, 0);
-  const s = Math.floor((m - now) / 1000), h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60);
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { ...KYIV, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date(now())).map(x => [x.type, +x.value]));
+  const s = 86400 - (p.hour * 3600 + p.minute * 60 + p.second), h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60);
   return `${h} год ${mi} хв`;
 }
 
@@ -193,6 +206,8 @@ function spin() {
   if (spinning || (localStorage.getItem(DAY_KEY) === today() && localStorage.getItem(RES_KEY))) return;
   spinning = true; $("spin").disabled = true;
   const win = pick();
+  // запам'ятовуємо результат одразу, ще до кінця анімації — оновлення сторінки не дасть другої спроби
+  localStorage.setItem(DAY_KEY, today()); localStorage.setItem(RES_KEY, win.id);
   // центр сектора під стрілкою, коли angle ≡ -mid (mod 2π)
   const jitter = (Math.random() - 0.5) * win.size * 0.7;
   const target = -win.mid + jitter;
@@ -206,7 +221,6 @@ function spin() {
     if (k < 1) requestAnimationFrame(anim);
     else {
       spinning = false;
-      localStorage.setItem(DAY_KEY, today()); localStorage.setItem(RES_KEY, win.id);
       if (navigator.vibrate) navigator.vibrate(win.legend ? [100, 60, 100, 60, 200] : 60);
       showResult(win);
     }
@@ -228,9 +242,13 @@ $("share").addEventListener("click", async () => {
 });
 addEventListener("resize", drawWheel);
 
-const saved = localStorage.getItem(DAY_KEY) === today() && PRIZES.find(x => x.id === localStorage.getItem(RES_KEY));
-if (saved) { angle = -saved.mid; showResult(saved); }
 drawWheel();
+$("spin").disabled = true; $("spin").textContent = "⏳ Секунду…";
+syncTime().then(() => {
+  const saved = localStorage.getItem(DAY_KEY) === today() && PRIZES.find(x => x.id === localStorage.getItem(RES_KEY));
+  if (saved) { angle = -saved.mid; drawWheel(); showResult(saved); }
+  else { $("spin").disabled = false; $("spin").textContent = "🎰 Крутити!"; }
+});
 </script>
 </body>
 </html>

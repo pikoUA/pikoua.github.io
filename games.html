@@ -65,7 +65,7 @@
 const GAMES = [
   { href: "wheel.html", title: "Колесо фортуни", desc: "Крути раз на день і вигравай призи — навіть гру на стрім! 👑", ico: "🎡", bgi: "🎰",
     bg: "linear-gradient(135deg, #8b5cf6, #3e1c8c)", rec: () => {
-      const d = localStorage.getItem("piko-wheel-day"); const today = new Date().toLocaleDateString("uk-UA");
+      const d = localStorage.getItem("piko-wheel-day"); const today = new Date().toLocaleDateString("uk-UA", { timeZone: "Europe/Kyiv" });
       return d === today ? "Сьогодні вже крутив ✅" : "Можна крутити! 🎉"; } },
   { href: "2048.html", title: "2048 PIKO", desc: "З'єднуй плитки і пройди шлях від новачка до PIKO 👑", ico: "🔢", bgi: "👑",
     bg: "linear-gradient(135deg, #6d28d9, #2a0f4d)", rec: () => num("piko-2048-best", " очок") },
