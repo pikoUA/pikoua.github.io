@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Міні-ігри з PIKO</title>
-<meta name="description" content="Міні-ігри від PIKO: Клацни PIKO, Злови подарунок, Знайди пару, Змійка PIKO та Колесо фортуни.">
+<meta name="description" content="Міні-ігри від PIKO: Клацни PIKO, Злови подарунок, Знайди пару, Змійка PIKO та 2048 PIKO.">
 <meta name="theme-color" content="#2a0709">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="PIKO">
 <meta property="og:url" content="https://pikoua.github.io/games.html">
 <meta property="og:title" content="🕹️ Міні-ігри з PIKO">
-<meta property="og:description" content="6 міні-ігор просто в браузері. Побий мій рекорд!">
+<meta property="og:description" content="5 міні-ігор просто в браузері. Побий мій рекорд!">
 <meta property="og:image" content="https://pikoua.github.io/avatar.png">
 <meta name="twitter:card" content="summary">
 <style>
@@ -63,10 +63,6 @@
 </main>
 <script>
 const GAMES = [
-  { href: "wheel.html", title: "Колесо фортуни", desc: "Крути раз на день і вигравай призи — навіть гру на стрім! 👑", ico: "🎡", bgi: "🎰",
-    bg: "linear-gradient(135deg, #8b5cf6, #3e1c8c)", rec: () => {
-      const d = localStorage.getItem("piko-wheel-day"); const today = new Date().toLocaleDateString("uk-UA", { timeZone: "Europe/Kyiv" });
-      return d === today ? "Сьогодні вже крутив ✅" : "Можна крутити! 🎉"; } },
   { href: "2048.html", title: "2048 PIKO", desc: "З'єднуй плитки і пройди шлях від новачка до PIKO 👑", ico: "🔢", bgi: "👑",
     bg: "linear-gradient(135deg, #6d28d9, #2a0f4d)", rec: () => num("piko-2048-best", " очок") },
   { href: "game.html", title: "Клацни PIKO", desc: "Клацай PIKO, лови золоті і не чіпай бомби", ico: '<img src="avatar.png" alt="">', bgi: "👆",
