@@ -177,11 +177,6 @@ document.getElementById("app").innerHTML = `
     <h2>📅 Розклад стрімів</h2>
     ${ME.schedule.length ? `<ul class="schedule">${ME.schedule.map(([d,t]) => `<li><span>${esc(d)}</span><b>${esc(t)}</b></li>`).join("")}</ul>` : ""}
     ${ME.scheduleNote ? `<div class="notice">⚡ ${esc(ME.scheduleNote)}</div>` : ""}
-    <div class="notice-links">
-      <a href="https://t.me/piko_ua" target="_blank" rel="noopener">✈️ Telegram-канал</a>
-      <a href="https://www.twitch.tv/${esc(ME.twitch)}" target="_blank" rel="noopener">🟣 Twitch</a>
-      <a href="https://www.youtube.com/@${esc(ME.youtube)}" target="_blank" rel="noopener">▶️ YouTube</a>
-    </div>
   </section>
   <section class="card">
     <h2 id="tw-title">🟣 Twitch</h2>
