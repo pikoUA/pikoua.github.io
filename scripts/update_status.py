@@ -1,0 +1,124 @@
+"""Збирає статус для сайту: останнє довге відео YouTube (без Shorts),
+чи йде стрім на YouTube і на Twitch. Результат пише у status.json.
+Запускається автоматично на GitHub (див. .github/workflows/site.yml)."""
+import json
+import os
+import re
+import sys
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+
+YT_HANDLE = os.environ.get("YT_HANDLE", "piko_ua")
+YT_CHANNEL_ID = os.environ.get("YT_CHANNEL_ID", "")  # можна вписати вручну, якщо треба
+TWITCH = os.environ.get("TWITCH_CHANNEL", "piko_ua")
+
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+
+
+def get(url):
+    req = urllib.request.Request(url, headers={
+        "User-Agent": UA,
+        "Accept-Language": "en-US,en;q=0.9",
+        "Cookie": "CONSENT=YES+cb; SOCS=CAI",
+    })
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def safe(fn, *args):
+    try:
+        return fn(*args)
+    except Exception as e:  # мережа/формат змінився — просто пропускаємо
+        print(f"warning: {fn.__name__}: {e}", file=sys.stderr)
+        return None
+
+
+def resolve_channel_id(handle):
+    html = get(f"https://www.youtube.com/@{handle}")
+    for pat in (r'"externalId":"(UC[\w-]{22})"',
+                r'<meta itemprop="identifier" content="(UC[\w-]{22})"',
+                r'"browseId":"(UC[\w-]{22})"',
+                r'youtube\.com/channel/(UC[\w-]{22})'):
+        m = re.search(pat, html)
+        if m:
+            return m.group(1)
+    raise ValueError("channel id not found")
+
+
+NS = {"a": "http://www.w3.org/2005/Atom",
+      "yt": "http://www.youtube.com/xml/schemas/2015",
+      "media": "http://search.yahoo.com/mrss/"}
+
+
+def parse_feed(xml_text, skip_shorts=False):
+    root = ET.fromstring(xml_text)
+    videos = []
+    for e in root.findall("a:entry", NS):
+        link = e.find("a:link", NS)
+        href = link.get("href", "") if link is not None else ""
+        if skip_shorts and "/shorts/" in href:
+            continue
+        videos.append({
+            "id": e.findtext("yt:videoId", "", NS),
+            "title": e.findtext("a:title", "", NS),
+            "published": e.findtext("a:published", "", NS),
+        })
+    videos = [v for v in videos if v["id"]]
+    videos.sort(key=lambda v: v["published"], reverse=True)
+    return videos[0] if videos else None
+
+
+def latest_long_video(cid):
+    # UULF… — автоматичний плейлист YouTube лише з довгими відео (без Shorts і стрімів)
+    v = safe(lambda: parse_feed(get(
+        f"https://www.youtube.com/feeds/videos.xml?playlist_id=UULF{cid[2:]}")))
+    if v:
+        return v
+    # запасний варіант: загальна стрічка каналу, Shorts відкидаємо
+    return parse_feed(get(
+        f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}"), skip_shorts=True)
+
+
+def parse_youtube_live(html):
+    if '"isLiveNow":true' not in html:
+        return None
+    m = re.search(r'<link rel="canonical" href="https://www\.youtube\.com/watch\?v=([\w-]{11})"', html)
+    return m.group(1) if m else None
+
+
+def youtube_live(cid):
+    return parse_youtube_live(get(f"https://www.youtube.com/channel/{cid}/live"))
+
+
+def parse_twitch_live(html):
+    return '"isLiveBroadcast":true' in html
+
+
+def twitch_live(channel):
+    return parse_twitch_live(get(f"https://www.twitch.tv/{channel}"))
+
+
+def main(out_path):
+    cid = YT_CHANNEL_ID or safe(resolve_channel_id, YT_HANDLE)
+    latest = safe(latest_long_video, cid) if cid else None
+    live_id = safe(youtube_live, cid) if cid else None
+    tw = safe(twitch_live, TWITCH)
+    status = {
+        "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "youtube": {
+            "channelId": cid,
+            "latestVideo": latest,
+            "isLive": bool(live_id),
+            "liveVideoId": live_id,
+        },
+        "twitch": {"channel": TWITCH, "isLive": tw},  # None = не вдалося перевірити
+    }
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(status, f, ensure_ascii=False, indent=2)
+    print(json.dumps(status, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "status.json")

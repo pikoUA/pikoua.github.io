@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Про мене</title>
+<style>
+  :root {
+    --bg: #0f1115; --card: #181b22; --text: #e9ecf1; --muted: #9aa3b2;
+    --accent: #ff5a5a; --border: #262a33;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f5f6f8; --card: #ffffff; --text: #15181e; --muted: #5d6573; --accent: #c62828; --border: #e3e6eb; }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6;
+    display: flex; justify-content: center; padding: 48px 16px;
+  }
+  main { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; }
+  header.card { text-align: center; }
+  .avatar {
+    width: 150px; height: 150px; border-radius: 50%; object-fit: cover;
+    margin-bottom: 16px;
+  }
+  h1 { font-size: 1.9rem; }
+  .role { color: var(--accent); font-weight: 600; margin-top: 4px; }
+  .bio { margin-top: 20px; text-align: left; display: flex; flex-direction: column; gap: 10px; }
+  .bio p { color: var(--text); }
+  .piko { color: #e53935; font-weight: 700; }
+  .location { color: var(--muted); font-size: .95rem; margin-top: 4px; }
+  h2 { font-size: 1.1rem; margin-bottom: 12px; }
+  p { color: var(--muted); }
+  .socials { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .socials a {
+    display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+    border: 1px solid var(--border); border-radius: 12px; color: var(--text);
+    text-decoration: none; font-weight: 500; transition: border-color .15s, transform .15s;
+  }
+  .socials a:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .socials .icon { font-size: 1.3rem; width: 24px; text-align: center; }
+  .live-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--muted); text-decoration: none; font-size: .9rem; font-weight: 600;
+  }
+  .badge .dot { width: 9px; height: 9px; border-radius: 50%; background: #6b7280; }
+  .badge.live { color: #fff; background: #e53935; border-color: #e53935; }
+  .badge.live .dot { background: #fff; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .video { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+  .video iframe, .video > div { width: 100%; height: 100%; border: 0; }
+  .video iframe { display: block; }
+  .video-title { margin-top: 10px; color: var(--text); font-weight: 500; }
+  .placeholder { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: #bbb; }
+  .placeholder a { color: var(--accent); }
+  .hidden { display: none !important; }
+  .schedule { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .schedule li { display: flex; justify-content: space-between; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; }
+  .notice {
+    padding: 14px 16px; border-radius: 12px; line-height: 1.55;
+    background: rgba(229, 57, 53, .12); border: 1px solid rgba(229, 57, 53, .45); color: var(--text);
+  }
+  .notice-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .notice-links a {
+    padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+    color: var(--text); text-decoration: none; font-size: .92rem; font-weight: 500;
+  }
+  .notice-links a:hover { border-color: var(--accent); }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tags span { padding: 6px 12px; border-radius: 999px; background: var(--border); font-size: .9rem; }
+  ul.facts { list-style: none; display: flex; flex-direction: column; gap: 8px; color: var(--muted); }
+  ul.facts b { color: var(--text); font-weight: 600; }
+  footer { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+/* ===== РЕДАГУЙ ТІЛЬКИ ЦЕЙ БЛОК ===== */
+const ME = {
+  name: "Дмитро",
+  role: "Стрімер і автор контенту",
+  location: "📍 Дніпро, Україна",
+  photo: "avatar.png",
+  about: [
+    "Всім привіт, мене звати Дмитро, мені 30 років, це мій міні-сайт, де зібрана вся потрібна інформація.",
+    "Ціль моїх стрімів та контенту — зробити ваш день трішки кращим та підняти вам настрій (по можливості).",
+    "Дякую за перегляд та підтримку, всім добра!",
+  ],
+  signature: "piko",
+  // Розклад стрімів. Коли з'явиться — впиши, напр.: ["Понеділок", "20:00"], ["Середа", "20:00"]
+  schedule: [],
+  scheduleNote: "Зараз, на жаль, стрімити за розкладом неможливо через постійні відключення світла. Тому слідкуйте за новинами в Telegram-каналі або сповіщеннями на Twitch та YouTube.",
+  snow: true,                   // новорічні сніжинки: true — є, false — прибрати
+  twitch: "piko_ua",            // нік на Twitch
+  youtube: "piko_ua",           // нік на YouTube (без @)
+  socials: [
+    { name: "Twitch",   icon: "🟣", url: "https://www.twitch.tv/piko_ua" },
+    { name: "YouTube",  icon: "▶️", url: "https://www.youtube.com/@piko_ua" },
+    { name: "TikTok",   icon: "🎵", url: "https://www.tiktok.com/@piko.ua" },
+    { name: "Telegram", icon: "✈️", url: "https://t.me/piko_ua" },
+    { name: "Підтримати (Donatik)", icon: "💛", url: "https://piko.donatik.ua" },
+  ],
+};
+/* ===================================== */
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.title = ME.name;
+document.getElementById("app").innerHTML = `
+  <header class="card">
+    <img class="avatar" src="${esc(ME.photo)}" alt="${esc(ME.name)}">
+    <h1>${esc(ME.name)}</h1>
+    <div class="role">${esc(ME.role)}</div>
+    <div class="location">${esc(ME.location)}</div>
+    <div class="bio">
+      ${ME.about.map(t => `<p>${esc(t)}</p>`).join("")}
+      <p>😊 <span class="piko">${esc(ME.signature)}</span></p>
+    </div>
+    <div class="live-row">
+      <a id="tw-badge" class="badge" href="https://www.twitch.tv/${esc(ME.twitch)}" target="_blank" rel="noopener"><span class="dot"></span><span>Twitch: не в ефірі</span></a>
+      <a id="yt-badge" class="badge" href="https://www.youtube.com/@${esc(ME.youtube)}" target="_blank" rel="noopener"><span class="dot"></span><span>YouTube: не в ефірі</span></a>
+    </div>
+  </header>
+  <section class="card">
+    <h2>📅 Розклад стрімів</h2>
+    ${ME.schedule.length ? `<ul class="schedule">${ME.schedule.map(([d,t]) => `<li><span>${esc(d)}</span><b>${esc(t)}</b></li>`).join("")}</ul>` : ""}
+    ${ME.scheduleNote ? `<div class="notice">⚡ ${esc(ME.scheduleNote)}</div>` : ""}
+    <div class="notice-links">
+      <a href="https://t.me/piko_ua" target="_blank" rel="noopener">✈️ Telegram-канал</a>
+      <a href="https://www.twitch.tv/${esc(ME.twitch)}" target="_blank" rel="noopener">🟣 Twitch</a>
+      <a href="https://www.youtube.com/@${esc(ME.youtube)}" target="_blank" rel="noopener">▶️ YouTube</a>
+    </div>
+  </section>
+  <section class="card">
+    <h2 id="tw-title">🟣 Twitch</h2>
+    <div class="video"><div id="twitch-embed"></div></div>
+  </section>
+  <section class="card hidden" id="yt-live-card">
+    <h2>🔴 Зараз в ефірі на YouTube</h2>
+    <div class="video" id="yt-live"></div>
+  </section>
+  <section class="card">
+    <h2>▶️ Останнє відео на YouTube</h2>
+    <div class="video" id="yt-latest"></div>
+    <div class="video-title" id="yt-latest-title"></div>
+  </section>
+  <section class="card">
+    <h2>Мої соцмережі</h2>
+    <div class="socials">${ME.socials.map(s => `
+      <a href="${esc(s.url)}" target="_blank" rel="noopener"><span class="icon">${s.icon}</span>${esc(s.name)}</a>`).join("")}
+    </div>
+  </section>
+  <footer>© ${new Date().getFullYear()} ${esc(ME.name)}</footer>
+`;
+
+/* ---------- Стріми та відео ---------- */
+const ytChannelUrl = `https://www.youtube.com/@${ME.youtube}`;
+const online = location.protocol.startsWith("http");
+
+function setBadge(id, label, isLive) {
+  const b = document.getElementById(id);
+  b.classList.toggle("live", !!isLive);
+  b.lastElementChild.textContent = `${label}: ${isLive ? "в ефірі" : "не в ефірі"}`;
+}
+function setTwitchLive(isLive) {
+  setBadge("tw-badge", "Twitch", isLive);
+  document.getElementById("tw-title").textContent = isLive ? "🔴 Зараз в ефірі на Twitch" : "🟣 Twitch";
+}
+function placeholder(el, html) { el.innerHTML = `<div class="placeholder">${html}</div>`; }
+function ytFrame(src, title) {
+  return `<iframe src="${src}" title="${esc(title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>`;
+}
+
+// Twitch: плеєр + статус у реальному часі
+(function initTwitch() {
+  const el = document.getElementById("twitch-embed");
+  if (!online) {
+    placeholder(el, `Плеєр Twitch з'явиться, коли сайт буде в інтернеті.<br><a href="https://www.twitch.tv/${esc(ME.twitch)}" target="_blank">Відкрити Twitch</a>`);
+    return;
+  }
+  const s = document.createElement("script");
+  s.src = "https://embed.twitch.tv/embed/v1.js";
+  s.onload = () => {
+    const embed = new Twitch.Embed("twitch-embed", {
+      width: "100%", height: "100%", channel: ME.twitch, layout: "video",
+      autoplay: false, muted: true, parent: [location.hostname],
+    });
+    const hook = (target) => {
+      target.addEventListener(Twitch.Player.ONLINE, () => setTwitchLive(true));
+      target.addEventListener(Twitch.Player.OFFLINE, () => setTwitchLive(false));
+    };
+    hook(embed);
+    embed.addEventListener(Twitch.Embed.VIDEO_READY, () => hook(embed.getPlayer()));
+  };
+  s.onerror = () => placeholder(el, `<a href="https://www.twitch.tv/${esc(ME.twitch)}" target="_blank">Дивитись на Twitch</a>`);
+  document.head.appendChild(s);
+})();
+
+// YouTube: останнє довге відео + чи йде стрім (дані оновлює GitHub кожні ~10 хв)
+let lastLatestId = null, lastLiveId = null;
+async function loadStatus() {
+  let st = null;
+  try { st = await (await fetch(`status.json?t=${Date.now()}`, { cache: "no-store" })).json(); } catch (e) {}
+  const yt = (st && st.youtube) || {};
+
+  // останнє відео
+  const latestEl = document.getElementById("yt-latest");
+  const v = yt.latestVideo;
+  const latestKey = v ? v.id : (yt.channelId || "none");
+  if (latestKey !== lastLatestId) {
+    lastLatestId = latestKey;
+    if (v) {
+      latestEl.innerHTML = ytFrame(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}`, v.title);
+      document.getElementById("yt-latest-title").textContent = v.title;
+    } else if (yt.channelId) {
+      latestEl.innerHTML = ytFrame(`https://www.youtube-nocookie.com/embed/videoseries?list=UULF${encodeURIComponent(yt.channelId.slice(2))}`, "YouTube");
+    } else {
+      placeholder(latestEl, `<a href="${ytChannelUrl}/videos" target="_blank">Дивитись відео на YouTube</a>`);
+    }
+  }
+
+  // стрім на YouTube
+  setBadge("yt-badge", "YouTube", yt.isLive);
+  const liveCard = document.getElementById("yt-live-card");
+  if (yt.isLive && yt.liveVideoId) {
+    if (yt.liveVideoId !== lastLiveId) {
+      lastLiveId = yt.liveVideoId;
+      document.getElementById("yt-live").innerHTML = ytFrame(`https://www.youtube.com/embed/${encodeURIComponent(yt.liveVideoId)}`, "YouTube live");
+    }
+    liveCard.classList.remove("hidden");
+  } else {
+    lastLiveId = null;
+    document.getElementById("yt-live").innerHTML = "";
+    liveCard.classList.add("hidden");
+  }
+
+  // запасний статус Twitch, поки плеєр не завантажився
+  if (st && st.twitch && st.twitch.isLive && !document.getElementById("tw-badge").classList.contains("live")) setTwitchLive(true);
+}
+loadStatus();
+setInterval(loadStatus, 2 * 60 * 1000); // сторінка сама перевіряє оновлення кожні 2 хв
+
+/* ---------- Новорічні сніжинки ---------- */
+(function snow() {
+  if (!ME.snow || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.createElement("canvas");
+  c.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10";
+  document.body.appendChild(c);
+  const ctx = c.getContext("2d");
+  let w, h, flakes = [];
+  const make = (top) => ({
+    x: Math.random() * w, y: top ? -10 : Math.random() * h,
+    r: 1 + Math.random() * 3, vy: 0.4 + Math.random() * 1.1,
+    drift: Math.random() * Math.PI * 2, o: 0.4 + Math.random() * 0.5,
+  });
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    w = innerWidth; h = innerHeight;
+    c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.min(120, Math.round(w * h / 9000));
+    flakes = Array.from({ length: n }, () => make(false));
+  }
+  function tick() {
+    ctx.clearRect(0, 0, w, h);
+    for (const f of flakes) {
+      f.y += f.vy; f.drift += 0.01; f.x += Math.sin(f.drift) * 0.5;
+      if (f.y > h + 5) Object.assign(f, make(true));
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${matchMedia("(prefers-color-scheme: light)").matches ? "140,165,200" : "255,255,255"},${f.o})`; ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  addEventListener("resize", resize);
+  resize(); tick();
+})();
+</script>
+</body>
+</html>
