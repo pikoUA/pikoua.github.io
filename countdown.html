@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Відлік до Нового року — PIKO</title>
+<meta name="description" content="Скільки залишилось до Нового року? Святковий відлік від PIKO.">
+<meta name="theme-color" content="#0b1a33">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PIKO">
+<meta property="og:url" content="https://pikoua.github.io/countdown.html">
+<meta property="og:title" content="🎄 Відлік до Нового року — PIKO">
+<meta property="og:description" content="Скільки залишилось до Нового року? Заходь і зустрічай свято разом з PIKO!">
+<meta property="og:image" content="https://pikoua.github.io/avatar.png">
+<meta name="twitter:card" content="summary">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; overflow-x: hidden;
+    background: radial-gradient(ellipse at 50% 0%, #1f4f8f 0%, #0d2448 45%, #050b18 100%) fixed;
+    min-height: 100%; display: flex; flex-direction: column; align-items: center;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #fx { z-index: 5; } #snow { z-index: 1; }
+  .garland { position: fixed; top: 0; left: 0; right: 0; height: 46px; z-index: 2; display: flex; justify-content: space-around; pointer-events: none; }
+  .garland::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: #17331a; }
+  .bulb { width: 12px; height: 20px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; margin-top: 10px; animation: blink 1.6s infinite; }
+  .bulb:nth-child(4n+1) { background: #ff4d4d; box-shadow: 0 0 14px #ff4d4d; }
+  .bulb:nth-child(4n+2) { background: #ffd34d; box-shadow: 0 0 14px #ffd34d; animation-delay: .4s; }
+  .bulb:nth-child(4n+3) { background: #4dff88; box-shadow: 0 0 14px #4dff88; animation-delay: .8s; }
+  .bulb:nth-child(4n+4) { background: #4db8ff; box-shadow: 0 0 14px #4db8ff; animation-delay: 1.2s; }
+  @keyframes blink { 50% { opacity: .35; box-shadow: none; } }
+  main { position: relative; z-index: 3; width: 100%; max-width: 980px; padding: 70px 16px 40px; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; flex: 1; }
+  .back {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 600;
+    padding: 8px 14px 8px 8px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(255,255,255,.08); backdrop-filter: blur(6px);
+  }
+  .back img { width: 32px; height: 32px; border-radius: 50%; }
+  .logo { width: 140px; height: 140px; border-radius: 50%; box-shadow: 0 0 0 6px rgba(255,255,255,.12), 0 0 60px rgba(120,180,255,.35); animation: float 4s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-8px) rotate(-3deg); } }
+  h1 { font-size: clamp(1.7rem, 5.5vw, 3rem); line-height: 1.15; text-shadow: 0 4px 24px rgba(0,0,0,.4); }
+  h1 .year { background: linear-gradient(90deg, #ffe066, #ffb300); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .timer { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(8px, 2vw, 18px); width: 100%; max-width: 760px; }
+  .unit {
+    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05)); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 18px; padding: clamp(12px, 3vw, 24px) 4px; backdrop-filter: blur(8px); box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  }
+  .num { font-size: clamp(2.2rem, 9vw, 4.8rem); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  .unit.sec .num { color: #ffd43b; }
+  .lbl { margin-top: 8px; font-size: clamp(.75rem, 2.4vw, 1rem); color: rgba(255,255,255,.75); text-transform: uppercase; letter-spacing: .06em; }
+  .sub { color: rgba(255,255,255,.8); font-size: 1rem; }
+  .wish {
+    max-width: 640px; padding: 16px 20px; border-radius: 16px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14);
+    font-size: 1.05rem; line-height: 1.5; min-height: 3.2em;
+  }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  button, .btn {
+    font: inherit; font-weight: 700; font-size: 1rem; border: 0; cursor: pointer; padding: 12px 20px; border-radius: 999px; text-decoration: none;
+    background: linear-gradient(135deg, #ffe066, #ffb300); color: #3a2600; box-shadow: 0 6px 18px rgba(255,179,0,.3);
+  }
+  button.ghost { background: rgba(255,255,255,.12); color: #fff; box-shadow: none; border: 1px solid rgba(255,255,255,.2); }
+  .celebrate h1 { font-size: clamp(2rem, 7vw, 3.6rem); }
+  .hidden { display: none !important; }
+  footer { position: relative; z-index: 3; color: rgba(255,255,255,.55); font-size: .85rem; padding: 0 0 24px; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<canvas id="fx"></canvas>
+<div class="garland" id="garland"></div>
+<main>
+  <a class="back" href="./"><img src="avatar.png" alt="">← На головну</a>
+  <img class="logo" src="avatar.png" alt="PIKO">
+  <div id="countdown">
+    <h1>До Нового <span class="year" id="year">2027</span> року залишилось</h1>
+  </div>
+  <div class="timer" id="timer">
+    <div class="unit"><div class="num" id="d">0</div><div class="lbl" id="dl">днів</div></div>
+    <div class="unit"><div class="num" id="h">00</div><div class="lbl" id="hl">годин</div></div>
+    <div class="unit"><div class="num" id="m">00</div><div class="lbl" id="ml">хвилин</div></div>
+    <div class="unit sec"><div class="num" id="s">00</div><div class="lbl" id="sl">секунд</div></div>
+  </div>
+  <div class="celebrate hidden" id="celebrate">
+    <h1>🎉 З Новим <span class="year" id="year2">2027</span> роком! 🎉</h1>
+  </div>
+  <p class="sub" id="sub">За київським часом</p>
+  <div class="wish" id="wish">✨</div>
+  <div class="btns">
+    <button type="button" id="boom">🎆 Запустити феєрверк</button>
+    <button type="button" class="ghost" id="next">🎁 Інше побажання</button>
+  </div>
+</main>
+<footer>Святкуємо разом з PIKO ❤️</footer>
+<script>
+/* ---------- Відлік ---------- */
+// Новий рік за Києвом: 1 січня 00:00 (UTC+2 взимку)
+const kyivNY = y => Date.UTC(y, 0, 1, 0, 0, 0) - 2 * 3600 * 1000;
+function plural(n, one, few, many) {
+  const a = n % 10, b = n % 100;
+  if (a === 1 && b !== 11) return one;
+  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return few;
+  return many;
+}
+const pad = n => String(n).padStart(2, "0");
+let celebrating = false;
+function tick() {
+  const now = Date.now();
+  const yNow = new Date(now + 2 * 3600 * 1000).getUTCFullYear(); // рік за Києвом
+  const thisNY = kyivNY(yNow);
+  // перша доба нового року — святкуємо
+  if (now >= thisNY && now < thisNY + 24 * 3600 * 1000) {
+    if (!celebrating) {
+      celebrating = true;
+      document.getElementById("year2").textContent = yNow;
+      document.getElementById("countdown").classList.add("hidden");
+      document.getElementById("timer").classList.add("hidden");
+      document.getElementById("celebrate").classList.remove("hidden");
+      document.getElementById("sub").textContent = "Нехай цей рік буде найкращим!";
+      startShow(15000);
+    }
+    return;
+  }
+  const target = kyivNY(yNow + 1);
+  let left = Math.max(0, Math.floor((target - now) / 1000));
+  const d = Math.floor(left / 86400); left %= 86400;
+  const h = Math.floor(left / 3600); left %= 3600;
+  const m = Math.floor(left / 60), s = left % 60;
+  document.getElementById("year").textContent = yNow + 1;
+  document.getElementById("d").textContent = d;
+  document.getElementById("h").textContent = pad(h);
+  document.getElementById("m").textContent = pad(m);
+  document.getElementById("s").textContent = pad(s);
+  document.getElementById("dl").textContent = plural(d, "день", "дні", "днів");
+  document.getElementById("hl").textContent = plural(h, "година", "години", "годин");
+  document.getElementById("ml").textContent = plural(m, "хвилина", "хвилини", "хвилин");
+  document.getElementById("sl").textContent = plural(s, "секунда", "секунди", "секунд");
+  document.title = `${d} ${plural(d, "день", "дні", "днів")} до Нового року — PIKO`;
+  if (target - now < 1000) setTimeout(tick, target - now + 50);
+}
+
+/* ---------- Побажання ---------- */
+const WISHES = [
+  "Щоб світло не вимикали саме тоді, коли починається стрім ⚡",
+  "Більше перемог, менше лагів і жодного дисконекту 🎮",
+  "Щоб усі мрії здійснювались швидше, ніж завантажується гра 🚀",
+  "Миру, тепла і добрих людей поруч 🇺🇦",
+  "Щоб донати приходили, а настрій тільки зростав 💛",
+  "Щоб кожен день був як найкращий кліп зі стріму 😄",
+  "Нехай у новому році все буде PIKO-класно! ✨",
+  "Танків у топі, а щастя без ліміту 🪖",
+  "Щоб удача завжди грала у твоїй команді 🍀",
+  "Більше сміху, тепла і затишних вечорів зі стрімами ❄️",
+];
+let wishIdx = Math.floor(Math.random() * WISHES.length);
+const showWish = () => { document.getElementById("wish").textContent = "✨ " + WISHES[wishIdx % WISHES.length]; };
+showWish();
+document.getElementById("next").addEventListener("click", () => { wishIdx++; showWish(); });
+
+/* ---------- Гірлянда ---------- */
+const gar = document.getElementById("garland");
+for (let i = 0; i < Math.max(10, Math.round(innerWidth / 50)); i++) gar.appendChild(Object.assign(document.createElement("span"), { className: "bulb" }));
+
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function fitCanvas(c) {
+  const dpr = window.devicePixelRatio || 1;
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); return g;
+}
+
+/* ---------- Сніг ---------- */
+(function snow() {
+  if (reduce) return;
+  const c = document.getElementById("snow"); let g = fitCanvas(c);
+  const sp = document.createElement("canvas"); sp.width = sp.height = 64;
+  const s = sp.getContext("2d"); s.translate(32, 32); s.strokeStyle = "#fff"; s.lineCap = "round"; s.lineWidth = 3.2;
+  for (let k = 0; k < 6; k++) { s.beginPath(); s.moveTo(0, 0); s.lineTo(0, -28); s.moveTo(0, -11); s.lineTo(-7, -18); s.moveTo(0, -11); s.lineTo(7, -18); s.moveTo(0, -19); s.lineTo(-5, -24); s.moveTo(0, -19); s.lineTo(5, -24); s.stroke(); s.rotate(Math.PI / 3); }
+  let fl = [];
+  const make = top => ({ x: Math.random() * innerWidth, y: top ? -20 : Math.random() * innerHeight, z: 8 + Math.random() * 16, vy: .4 + Math.random(), d: Math.random() * 6, r: Math.random() * 3, vr: (Math.random() - .5) * .02, o: .4 + Math.random() * .5 });
+  const reset = () => { g = fitCanvas(c); fl = Array.from({ length: Math.min(80, Math.round(innerWidth * innerHeight / 14000)) }, () => make(false)); };
+  addEventListener("resize", reset); reset();
+  (function loop() {
+    g.clearRect(0, 0, innerWidth, innerHeight);
+    for (const f of fl) {
+      f.y += f.vy; f.d += .01; f.x += Math.sin(f.d) * .5; f.r += f.vr;
+      if (f.y > innerHeight + 20) Object.assign(f, make(true));
+      g.save(); g.translate(f.x, f.y); g.rotate(f.r); g.globalAlpha = f.o; g.drawImage(sp, -f.z / 2, -f.z / 2, f.z, f.z); g.restore();
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ---------- Феєрверк ---------- */
+const fx = document.getElementById("fx"); let fg = fitCanvas(fx);
+addEventListener("resize", () => { fg = fitCanvas(fx); });
+const parts = []; let showUntil = 0, running = false;
+const COLORS = ["#ffd43b", "#ff4d4d", "#4dff88", "#4db8ff", "#ff66cc", "#ffffff", "#ff8a3d"];
+function burst(x, y) {
+  const col = COLORS[Math.floor(Math.random() * COLORS.length)], n = 70 + Math.floor(Math.random() * 40);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 4.5;
+    parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, col: Math.random() < .2 ? "#fff" : col });
+  }
+}
+function startShow(ms) {
+  showUntil = Math.max(showUntil, performance.now() + ms);
+  if (!running) { running = true; requestAnimationFrame(fxLoop); }
+}
+let nextBurst = 0;
+function fxLoop(t) {
+  fg.globalCompositeOperation = "destination-out"; fg.fillStyle = "rgba(0,0,0,.22)"; fg.fillRect(0, 0, innerWidth, innerHeight);
+  fg.globalCompositeOperation = "lighter";
+  if (t < showUntil && t > nextBurst) { burst(innerWidth * (.15 + Math.random() * .7), innerHeight * (.12 + Math.random() * .4)); nextBurst = t + 250 + Math.random() * 450; }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.x += p.vx; p.y += p.vy; p.vy += .05; p.vx *= .985; p.vy *= .985; p.life -= .012;
+    if (p.life <= 0) { parts.splice(i, 1); continue; }
+    fg.globalAlpha = p.life; fg.fillStyle = p.col; fg.beginPath(); fg.arc(p.x, p.y, 2.2, 0, Math.PI * 2); fg.fill();
+  }
+  fg.globalAlpha = 1; fg.globalCompositeOperation = "source-over";
+  if (t < showUntil || parts.length) requestAnimationFrame(fxLoop);
+  else { running = false; fg.clearRect(0, 0, innerWidth, innerHeight); }
+}
+document.getElementById("boom").addEventListener("click", () => startShow(4000));
+
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>

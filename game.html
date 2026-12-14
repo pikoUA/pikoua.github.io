@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Клацни PIKO — міні-гра</title>
+<meta name="description" content="Міні-гра від PIKO: клацай логотип, лови золоті і не чіпай бомби. Побий рекорд!">
+<meta name="theme-color" content="#2a0709">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PIKO">
+<meta property="og:url" content="https://pikoua.github.io/game.html">
+<meta property="og:title" content="🕹️ Клацни PIKO — міні-гра">
+<meta property="og:description" content="Клацай PIKO, лови золоті і не чіпай бомби. Побий мій рекорд!">
+<meta property="og:image" content="https://pikoua.github.io/avatar.png">
+<meta name="twitter:card" content="summary">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; min-height: 100vh;
+    background: radial-gradient(ellipse at 50% 0%, #a3141b 0%, #4a0a0e 50%, #12040a 100%) fixed;
+    display: flex; justify-content: center; padding: 16px 12px 28px; user-select: none; -webkit-user-select: none;
+  }
+  main { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 12px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .back {
+    display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 600; font-size: .95rem;
+    padding: 6px 12px 6px 6px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(255,255,255,.08);
+  }
+  .back img { width: 28px; height: 28px; border-radius: 50%; }
+  .best { font-size: .95rem; color: rgba(255,255,255,.8); }
+  .best b { color: #ffd43b; }
+  .hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .hud div { background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 8px; text-align: center; }
+  .hud small { display: block; font-size: .75rem; color: rgba(255,255,255,.7); text-transform: uppercase; letter-spacing: .05em; }
+  .hud b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  #combo { color: #ffd43b; }
+  .timebar { height: 8px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .timebar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ffd43b, #ff4d4d); transform-origin: left; }
+  .field {
+    position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 68vh; border-radius: 20px; overflow: hidden; touch-action: manipulation;
+    background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.08), rgba(0,0,0,.25)), repeating-linear-gradient(45deg, rgba(255,255,255,.02) 0 20px, transparent 20px 40px);
+    border: 1px solid rgba(255,255,255,.14); box-shadow: inset 0 0 60px rgba(0,0,0,.45);
+  }
+  @media (min-width: 700px) { .field { aspect-ratio: 16 / 10; } }
+  .t {
+    position: absolute; width: var(--s); height: var(--s); border: 0; padding: 0; background: none; cursor: pointer;
+    transform: translate(-50%, -50%) scale(0); animation: pop .18s ease-out forwards; touch-action: manipulation;
+  }
+  .t img, .t span { width: 100%; height: 100%; display: block; border-radius: 50%; pointer-events: none; }
+  .t span { display: flex; align-items: center; justify-content: center; font-size: calc(var(--s) * .72); }
+  .t.gold img { filter: sepia(1) saturate(4) hue-rotate(5deg) brightness(1.15); box-shadow: 0 0 22px #ffd43b, 0 0 0 4px #ffd43b; }
+  .t.piko img { box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 6px 18px rgba(0,0,0,.4); }
+  .t.out { animation: out .2s ease-in forwards; }
+  @keyframes pop { to { transform: translate(-50%, -50%) scale(1); } }
+  @keyframes out { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -50%) scale(0); opacity: 0; } }
+  .float { position: absolute; font-weight: 800; font-size: 1.4rem; pointer-events: none; transform: translate(-50%, -50%); animation: up .7s ease-out forwards; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  @keyframes up { to { transform: translate(-50%, -160%); opacity: 0; } }
+  .field.hit-bad { animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    text-align: center; padding: 20px; background: rgba(18,4,10,.78); backdrop-filter: blur(4px); z-index: 10;
+  }
+  .overlay h1 { font-size: clamp(1.6rem, 6vw, 2.4rem); line-height: 1.15; }
+  .overlay .logo { width: 96px; height: 96px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(255,255,255,.2); }
+  .rules { display: flex; flex-direction: column; gap: 6px; font-size: .98rem; color: rgba(255,255,255,.88); }
+  .rules .row { display: flex; align-items: center; gap: 8px; justify-content: center; }
+  .rules img { width: 26px; height: 26px; border-radius: 50%; }
+  .rules img.g { filter: sepia(1) saturate(4) hue-rotate(5deg) brightness(1.15); box-shadow: 0 0 8px #ffd43b; }
+  .big { font-size: 3.2rem; font-weight: 800; color: #ffd43b; line-height: 1; }
+  .rank { font-size: 1.15rem; font-weight: 700; }
+  .newrec { color: #4dff88; font-weight: 800; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  button.main, button.sec {
+    font: inherit; font-weight: 800; font-size: 1.05rem; border: 0; cursor: pointer; padding: 13px 26px; border-radius: 999px;
+    background: linear-gradient(135deg, #ffe066, #ffb300); color: #3a2600; box-shadow: 0 6px 18px rgba(255,179,0,.35);
+  }
+  button.sec { background: rgba(255,255,255,.14); color: #fff; box-shadow: none; border: 1px solid rgba(255,255,255,.22); font-weight: 700; }
+  .hint { color: rgba(255,255,255,.6); font-size: .85rem; text-align: center; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a class="back" href="./"><img src="avatar.png" alt="">← На головну</a>
+    <div class="best">Рекорд: <b id="best">0</b></div>
+  </div>
+  <div class="hud">
+    <div><small>Очки</small><b id="score">0</b></div>
+    <div><small>Час</small><b id="time">30</b></div>
+    <div><small>Комбо</small><b id="combo">x1</b></div>
+  </div>
+  <div class="timebar"><i id="bar"></i></div>
+  <div class="field" id="field">
+    <div class="overlay" id="start">
+      <img class="logo" src="avatar.png" alt="">
+      <h1>🕹️ Клацни PIKO</h1>
+      <div class="rules">
+        <div class="row"><img src="avatar.png" alt=""> PIKO — <b>+1</b></div>
+        <div class="row"><img class="g" src="avatar.png" alt=""> Золотий PIKO — <b>+5</b></div>
+        <div class="row">💣 Бомба — <b>−5</b> і комбо згорає</div>
+        <div class="row">🔥 Клацай без промахів — росте комбо</div>
+      </div>
+      <button class="main" id="go">▶ Грати</button>
+      <div class="hint">30 секунд. Чим далі — тим швидше!</div>
+    </div>
+    <div class="overlay hidden" id="end">
+      <h1>⏱ Час вийшов!</h1>
+      <div class="big" id="final">0</div>
+      <div class="rank" id="rank"></div>
+      <div class="newrec hidden" id="newrec">🏆 Новий рекорд!</div>
+      <div class="hint" id="stats"></div>
+      <div class="btns">
+        <button class="main" id="again">🔁 Ще раз</button>
+        <button class="sec" id="share">📤 Похвалитись</button>
+      </div>
+    </div>
+  </div>
+  <div class="hint">Гра від PIKO · рекорд зберігається на цьому пристрої</div>
+</main>
+<script>
+const ROUND = 30;
+const field = document.getElementById("field");
+const $ = id => document.getElementById(id);
+const BEST_KEY = "piko-game-best";
+let best = +localStorage.getItem(BEST_KEY) || 0;
+$("best").textContent = best;
+
+let score, combo, hits, misses, golds, bombs, startT, running = false, spawnTimer, rafId;
+
+function rank(s) {
+  if (s >= 250) return "👑 Легенда PIKO";
+  if (s >= 170) return "🔥 Кіберспортсмен";
+  if (s >= 100) return "⚡ Модератор чату";
+  if (s >= 45) return "🎮 Постійний глядач";
+  return "🐣 Новачок у чаті";
+}
+
+function floatText(x, y, text, color) {
+  const f = document.createElement("div");
+  f.className = "float"; f.textContent = text; f.style.left = x + "px"; f.style.top = y + "px"; f.style.color = color;
+  field.appendChild(f); setTimeout(() => f.remove(), 700);
+}
+
+function spawnOne() {
+  if (!running) return;
+  const elapsed = (performance.now() - startT) / 1000;
+  const progress = Math.min(1, elapsed / ROUND);
+  const r = Math.random();
+  const type = r < 0.12 ? "gold" : r < 0.12 + 0.14 + progress * 0.08 ? "bomb" : "piko";
+  const W = field.clientWidth, H = field.clientHeight;
+  const size = Math.round(Math.min(W, H) * (type === "gold" ? 0.15 : 0.19) * (1 - progress * 0.3));
+  const x = size / 2 + Math.random() * (W - size), y = size / 2 + Math.random() * (H - size);
+  const t = document.createElement("button");
+  t.type = "button"; t.className = "t " + type; t.style.left = x + "px"; t.style.top = y + "px"; t.style.setProperty("--s", size + "px");
+  t.innerHTML = type === "bomb" ? "<span>💣</span>" : '<img src="avatar.png" alt="">';
+  t.setAttribute("aria-label", type === "bomb" ? "бомба" : "PIKO");
+  const life = (type === "gold" ? 750 : 1150) - progress * 450;
+  const timer = setTimeout(() => {
+    if (!t.isConnected) return;
+    if (type !== "bomb") { combo = 1; misses++; updateHud(); }
+    t.classList.add("out"); setTimeout(() => t.remove(), 200);
+  }, life);
+  t.addEventListener("pointerdown", e => {
+    e.preventDefault(); e.stopPropagation();
+    if (!running || t.classList.contains("out")) return;
+    clearTimeout(timer);
+    const fx = parseFloat(t.style.left), fy = parseFloat(t.style.top);
+    if (type === "bomb") {
+      score = Math.max(0, score - 5); combo = 1; bombs++;
+      floatText(fx, fy, "−5 💥", "#ff6b6b");
+      field.classList.remove("hit-bad"); void field.offsetWidth; field.classList.add("hit-bad");
+      if (navigator.vibrate) navigator.vibrate(80);
+    } else {
+      const base = type === "gold" ? 5 : 1;
+      const pts = base * Math.min(combo, 5);
+      score += pts; hits++; if (type === "gold") golds++;
+      floatText(fx, fy, "+" + pts, type === "gold" ? "#ffd43b" : "#fff");
+      combo = Math.min(combo + (hits % 3 === 0 ? 1 : 0), 5);
+    }
+    updateHud();
+    t.classList.add("out"); setTimeout(() => t.remove(), 200);
+  });
+  field.appendChild(t);
+}
+
+function spawn() {
+  if (!running) return;
+  const progress = Math.min(1, (performance.now() - startT) / 1000 / ROUND);
+  spawnOne();
+  if (progress > 0.45 && Math.random() < 0.35) setTimeout(spawnOne, 120); // інколи по два
+  const gap = 720 - progress * 380;
+  spawnTimer = setTimeout(spawn, gap * (0.75 + Math.random() * 0.5));
+}
+
+function updateHud() {
+  $("score").textContent = score;
+  $("combo").textContent = "x" + combo;
+}
+
+function loop() {
+  const left = Math.max(0, ROUND - (performance.now() - startT) / 1000);
+  $("time").textContent = Math.ceil(left);
+  $("bar").style.transform = `scaleX(${left / ROUND})`;
+  if (left <= 0) return finish();
+  rafId = requestAnimationFrame(loop);
+}
+
+function start() {
+  score = 0; combo = 1; hits = 0; misses = 0; golds = 0; bombs = 0;
+  updateHud();
+  field.querySelectorAll(".t, .float").forEach(n => n.remove());
+  $("start").classList.add("hidden"); $("end").classList.add("hidden");
+  running = true; startT = performance.now();
+  loop(); spawn();
+}
+
+function finish() {
+  running = false; clearTimeout(spawnTimer); cancelAnimationFrame(rafId);
+  field.querySelectorAll(".t").forEach(n => n.remove());
+  $("final").textContent = score;
+  $("rank").textContent = rank(score);
+  $("stats").textContent = `Влучань: ${hits} · золотих: ${golds} · бомб: ${bombs} · пропущено: ${misses}`;
+  const rec = score > best;
+  if (rec) { best = score; localStorage.setItem(BEST_KEY, best); $("best").textContent = best; }
+  $("newrec").classList.toggle("hidden", !rec);
+  $("end").classList.remove("hidden");
+}
+
+// промах по порожньому місцю — комбо згорає
+field.addEventListener("pointerdown", e => {
+  if (running && e.target === field) { combo = 1; updateHud(); }
+});
+
+$("go").addEventListener("click", start);
+$("again").addEventListener("click", start);
+$("share").addEventListener("click", async () => {
+  const text = `Я набрав ${score} очок у грі «Клацни PIKO» (${rank(score)})! Спробуй побити 👉`;
+  const url = "https://pikoua.github.io/game.html";
+  try {
+    if (navigator.share) await navigator.share({ title: "Клацни PIKO", text, url });
+    else { await navigator.clipboard.writeText(`${text} ${url}`); $("share").textContent = "✅ Скопійовано!"; setTimeout(() => $("share").textContent = "📤 Похвалитись", 2000); }
+  } catch (e) {}
+});
+</script>
+</body>
+</html>

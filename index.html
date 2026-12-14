@@ -171,6 +171,24 @@
   .cta.news .ico { background: rgba(255,255,255,.14); }
   .cta.news small { color: rgba(255,255,255,.82); }
   .cta.news .go { background: rgba(255,255,255,.16); color: #fff; }
+  .cta.ny {
+    color: #fff; background: radial-gradient(circle at 15% 0%, #3d8bfd 0%, #1a4c94 50%, #0b1f40 100%);
+    border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(30, 90, 190, .3);
+  }
+  .cta.ny:hover { box-shadow: 0 12px 32px rgba(30, 90, 190, .45); }
+  .cta.ny .ico { background: rgba(255,255,255,.16); }
+  .cta.ny small { color: rgba(255,255,255,.88); font-variant-numeric: tabular-nums; }
+  .cta.ny .go { background: #fff; color: #133a75; }
+  .cta.game {
+    color: #fff; background: radial-gradient(circle at 15% 0%, #a970ff 0%, #6b2fd6 50%, #2a0f5c 100%);
+    border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(120, 60, 220, .3);
+  }
+  .cta.game:hover { box-shadow: 0 12px 32px rgba(120, 60, 220, .45); }
+  .cta.game .ico { background: rgba(255,255,255,.16); padding: 5px; }
+  .cta.game .ico img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  .cta.game small { color: rgba(255,255,255,.85); }
+  .cta.game .go { background: linear-gradient(135deg, #ffe066, #ffb300); color: #3a2600; }
+  .content > .cta-row + .cta-row { margin-top: -4px; }
   @media (max-width: 480px) {
     .cta-row { gap: 12px; }
     .cta { padding: 16px 14px 14px; min-height: 172px; }
@@ -303,6 +321,22 @@ document.getElementById("app").innerHTML = `
       <b>Ігрові новини</b>
       <small id="news-btn-sub">Свіжі новини зі світу ігор українською</small>
       <span class="go">Читати →</span>
+    </a>
+  </div>
+  <div class="cta-row">
+    <a class="cta ny" href="countdown.html">
+      <span class="bg-ico">🎄</span>
+      <span class="ico">🎄</span>
+      <b>Відлік до Нового року</b>
+      <small id="ny-sub">Скільки ще чекати свята?</small>
+      <span class="go">Дивитись →</span>
+    </a>
+    <a class="cta game" href="game.html">
+      <span class="bg-ico">🕹️</span>
+      <span class="ico"><img src="avatar.png" alt=""></span>
+      <b>Міні-гра з PIKO</b>
+      <small>Клацни PIKO — побий рекорд!</small>
+      <span class="go">Грати →</span>
     </a>
   </div>
   <section class="card">
@@ -447,6 +481,17 @@ async function loadStatus() {
   });
   ME.twitchChannels.forEach((t, i) => { if (twSt[t.channel] && !twLive[i]) setTwitchLive(i, true); });
 }
+// кнопка «Відлік до Нового року»: скільки залишилось
+(function nySub() {
+  const el = document.getElementById("ny-sub");
+  const kyivNY = y => Date.UTC(y, 0, 1) - 2 * 3600 * 1000;
+  const now = Date.now(), y = new Date(now + 2 * 3600 * 1000).getUTCFullYear();
+  if (now < kyivNY(y) + 86400000) { el.textContent = `🎉 З Новим ${y} роком!`; return; }
+  const left = kyivNY(y + 1) - now, d = Math.floor(left / 86400000), h = Math.floor(left % 86400000 / 3600000);
+  el.textContent = `Залишилось ${d} дн ${h} год`;
+  setTimeout(nySub, 60000);
+})();
+
 // кнопка «Ігрові новини»: показуємо найсвіжіший заголовок
 fetch(`news.json?t=${Date.now()}`, { cache: "no-store" }).then(r => r.json()).then(d => {
   const n = d && d.items && d.items[0];
