@@ -124,6 +124,85 @@ def telegram_posts(channel):
     return parse_telegram_posts(get(f"https://t.me/s/{channel}"), channel)
 
 
+# ---------- Кількість підписників ----------
+TIKTOK = os.environ.get("TIKTOK_USER", "piko.ua")
+SITE = os.environ.get("SITE_URL", "https://pikoua.github.io")
+TWITCH_GQL_CLIENT = "kimne78kx3ncx6brgo4mv6wki5h1ko"  # публічний id веб-версії Twitch
+
+
+def parse_count(text):
+    """'1,234' / '1.2K' / '12,3 тис.' / '1.5M' -> число"""
+    t = text.strip().replace("\u00a0", " ").replace("\u202f", " ")
+    m = re.match(r"([\d.,\s]*\d)\s*([KkMmКкМм]|тис|млн)?", t)
+    if not m:
+        raise ValueError(f"bad count {text!r}")
+    num, suf = m.group(1).replace(" ", ""), (m.group(2) or "").lower()
+    if suf:
+        num = float(num.replace(",", "."))
+        return int(round(num * (1000 if suf in ("k", "к", "тис") else 1_000_000)))
+    return int(re.sub(r"[.,]", "", num))
+
+
+def twitch_followers(channel):
+    body = json.dumps({"query": f'query{{user(login:"{channel}"){{followers{{totalCount}}}}}}'}).encode()
+    req = urllib.request.Request("https://gql.twitch.tv/gql", data=body, headers={
+        "Client-Id": TWITCH_GQL_CLIENT, "Content-Type": "application/json", "User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return int(json.load(r)["data"]["user"]["followers"]["totalCount"])
+
+
+def youtube_subs(handle):
+    html = get(f"https://www.youtube.com/@{handle}")
+    for pat in (r'"subscriberCountText":\{"accessibility":\{"accessibilityData":\{"label":"([^"]+?) subscribers?"',
+                r'"subscriberCountText":\{"simpleText":"([^"]+?) subscribers?"',
+                r'"content":"([\d.,]+[KM]?) subscribers?"',
+                r'([\d.,]+[KM]?) subscribers?'):
+        m = re.search(pat, html)
+        if m:
+            return parse_count(m.group(1))
+    raise ValueError("youtube subscribers not found")
+
+
+def tiktok_followers(user):
+    html = get(f"https://www.tiktok.com/@{user}")
+    m = re.search(r'"followerCount":(\d+)', html)
+    if not m:
+        raise ValueError("tiktok followerCount not found")
+    return int(m.group(1))
+
+
+def telegram_subs(channel):
+    html = get(f"https://t.me/{channel}")
+    m = re.search(r'<div class="tgme_page_extra">\s*([\d\s.,]+)\s*(?:subscribers|members)', html)
+    if not m:
+        raise ValueError("telegram subscribers not found")
+    return parse_count(m.group(1))
+
+
+def previous_followers():
+    """Попередні цифри з сайту — якщо якась платформа зараз не відповіла."""
+    try:
+        return json.loads(get(f"{SITE}/status.json?t={int(datetime.now().timestamp())}")).get("followers") or {}
+    except Exception as e:
+        print(f"warning: previous_followers: {e}", file=sys.stderr)
+        return {}
+
+
+def followers():
+    prev = previous_followers()
+    res = {}
+    for key, fn, arg in ([(f"twitch:{ch}", twitch_followers, ch) for ch in TWITCH_CHANNELS] + [
+            ("youtube", youtube_subs, YT_HANDLE),
+            ("tiktok", tiktok_followers, TIKTOK),
+            ("telegram", telegram_subs, TELEGRAM)]):
+        v = safe(fn, arg)
+        if v is None:
+            v = prev.get(key)
+        if v is not None:
+            res[key] = v
+    return res
+
+
 def main(out_path):
     cid = YT_CHANNEL_ID or safe(resolve_channel_id, YT_HANDLE)
     latest = safe(latest_long_video, cid) if cid else None
@@ -141,6 +220,7 @@ def main(out_path):
         },
         "twitch": tw,  # {канал: true/false}, None = не вдалося перевірити
         "twitchAvatars": tw_avatars,  # {канал: посилання на аватарку}
+        "followers": followers(),  # {платформа: кількість підписників}
     }
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(status, f, ensure_ascii=False, indent=2)

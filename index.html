@@ -241,6 +241,18 @@
     background: var(--card); border: 1px solid var(--border); color: var(--text); font-size: .95rem;
   }
   .views b { color: var(--accent); font-variant-numeric: tabular-nums; }
+  .fans { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+  .fans-title { font-weight: 700; color: var(--text); font-size: .95rem; }
+  .fans-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .fan {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; text-decoration: none;
+    background: var(--card); border: 1px solid var(--border); color: var(--text); font-size: .92rem;
+  }
+  .fan svg { width: 17px; height: 17px; flex: none; }
+  .fan b { font-variant-numeric: tabular-nums; }
+  .fan span { color: var(--muted); }
+  .fan.total { border-color: var(--accent); }
+  .fan.total b { color: var(--accent); }
 </style>
 </head>
 <body>
@@ -406,6 +418,7 @@ document.getElementById("app").innerHTML = `
   </section>
  </div>
   <footer>
+    <div class="fans hidden" id="fans"><div class="fans-title">👥 Підписники</div><div class="fans-list" id="fans-list"></div></div>
     <div class="views hidden" id="views">👀 Переглядів сайту: <b id="views-count">—</b></div>
     <div>© ${new Date().getFullYear()} ${esc(ME.name)}</div>
   </footer>
@@ -465,12 +478,34 @@ function ytFrame(src, title) {
   document.head.appendChild(s);
 })();
 
+// Кількість підписників на платформах (оновлює GitHub разом зі статусом)
+function renderFans(f) {
+  if (!f || !Object.keys(f).length) return;
+  const fmt = n => Number(n).toLocaleString("uk-UA");
+  const items = [];
+  for (const c of ME.twitchChannels) {
+    const n = f["twitch:" + c.channel];
+    if (n != null) items.push({ icon: "twitch", label: c.name, n, url: "https://www.twitch.tv/" + c.channel });
+  }
+  if (f.youtube != null) items.push({ icon: "youtube", label: "YouTube", n: f.youtube, url: "https://www.youtube.com/@" + ME.youtube });
+  const tt = ME.socials.find(x => x.icon === "tiktok"), tg = ME.socials.find(x => x.icon === "telegram");
+  if (f.tiktok != null) items.push({ icon: "tiktok", label: "TikTok", n: f.tiktok, url: tt && tt.url });
+  if (f.telegram != null) items.push({ icon: "telegram", label: "Telegram", n: f.telegram, url: tg && tg.url });
+  if (!items.length) return;
+  const total = items.reduce((a, x) => a + Number(x.n), 0);
+  document.getElementById("fans-list").innerHTML = items.map(x =>
+    `<a class="fan" href="${esc(x.url || "#")}" target="_blank" rel="noopener">${iconHtml(x.icon)}<span>${esc(x.label)}</span><b>${fmt(x.n)}</b></a>`).join("")
+    + (items.length > 1 ? `<div class="fan total">Разом: <b>${fmt(total)}</b></div>` : "");
+  document.getElementById("fans").classList.remove("hidden");
+}
+
 // YouTube: останнє довге відео + чи йде стрім (дані оновлює GitHub кожні ~10 хв)
 let lastLatestId = null, lastLiveId = null;
 async function loadStatus() {
   let st = null;
   try { st = await (await fetch(`status.json?t=${Date.now()}`, { cache: "no-store" })).json(); } catch (e) {}
   const yt = (st && st.youtube) || {};
+  renderFans(st && st.followers);
 
   // останнє відео
   const latestEl = document.getElementById("yt-latest");
