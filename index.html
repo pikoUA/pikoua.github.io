@@ -47,7 +47,7 @@
     main > footer { grid-column: 1 / -1; }
     .card { padding: 30px; }
     h2 { font-size: 1.25rem; }
-    .socials { grid-template-columns: 1fr; }
+    .socials-card { gap: 24px; }
   }
   @media (min-width: 1400px) { main { max-width: 1320px; grid-template-columns: 400px minmax(0, 1fr); } }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; }
@@ -69,6 +69,18 @@
   .badge svg { width: 16px; height: 16px; flex-shrink: 0; }
   .badge.live svg path { fill: #fff; }
   p { color: var(--muted); }
+  /* картки соцмереж */
+  .socials-card { display: flex; flex-direction: column; gap: 14px; }
+  .social-tile { padding: 20px 24px; display: flex; align-items: center; gap: 18px; text-decoration: none; color: var(--text); transition: transform .15s, border-color .15s; }
+  .social-tile:hover { transform: translateY(-2px); border-color: var(--st, var(--accent)); }
+  .social-tile .st-icon { width: 56px; height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .social-tile .st-icon svg { width: 52px; height: 52px; }
+  .social-tile .st-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .social-tile b { font-size: 1.3rem; line-height: 1.25; }
+  .social-tile .st-go { color: var(--st, var(--accent)); font-weight: 700; font-size: 1.12rem; }
+  .st-twitch { --st: #9146FF; } .st-youtube { --st: #FF0000; } .st-tiktok { --st: #FE2C55; } .st-telegram { --st: #26A5E4; }
+  @media (prefers-color-scheme: dark) { .st-twitch { --st: #a970ff; } .st-youtube { --st: #ff4e45; } }
+  @media (max-width: 480px) { .social-tile { gap: 14px; } .social-tile .st-icon { width: 48px; height: 48px; } .social-tile .st-icon svg { width: 44px; height: 44px; } .social-tile b { font-size: 1.15rem; } .social-tile .st-go { font-size: 1.02rem; } }
   .socials { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
   .socials a {
     display: flex; align-items: center; gap: 10px; padding: 12px 14px;
@@ -235,11 +247,12 @@ const ME = {
   youtube: "piko_ua",           // нік на YouTube (без @)
   socials: [
     // icon: twitch, youtube, tiktok, telegram, donate — або будь-який емодзі
-    { name: "Twitch",   icon: "twitch",   url: "https://www.twitch.tv/piko_ua" },
-    { name: "Танковий Twitch", icon: "twitch", url: "https://www.twitch.tv/piko_wot" },
-    { name: "YouTube",  icon: "youtube",  url: "https://www.youtube.com/@piko_ua" },
-    { name: "TikTok",   icon: "tiktok",   url: "https://www.tiktok.com/@piko.ua" },
-    { name: "Telegram", icon: "telegram", url: "https://t.me/piko_ua" },
+    // name — заголовок картки, action — напис під ним (зі стрілочкою)
+    { name: "Стріми на Twitch",   action: "Дивитись",    icon: "twitch",   url: "https://www.twitch.tv/piko_ua" },
+    { name: "Танки на Twitch",    action: "Дивитись",    icon: "twitch",   url: "https://www.twitch.tv/piko_wot" },
+    { name: "Відео на YouTube",   action: "Дивитись",    icon: "youtube",  url: "https://www.youtube.com/@piko_ua" },
+    { name: "Нарізки в TikTok",   action: "Дивитись",    icon: "tiktok",   url: "https://www.tiktok.com/@piko.ua" },
+    { name: "Новини в Telegram",  action: "Підписатись", icon: "telegram", url: "https://t.me/piko_ua" },
   ],
 };
 /* ===================================== */
@@ -271,12 +284,12 @@ document.getElementById("app").innerHTML = `
       <a id="yt-badge" class="badge" href="https://www.youtube.com/@${esc(ME.youtube)}" target="_blank" rel="noopener"><span class="dot"></span>${iconHtml("youtube")}<span>YouTube: не в ефірі</span></a>
     </div>
   </header>
-  <section class="card socials-card">
-    <h2>Мої соцмережі</h2>
-    <div class="socials">${ME.socials.map(s => `
-      <a href="${esc(s.url)}" target="_blank" rel="noopener"><span class="icon">${iconHtml(s.icon)}</span>${esc(s.name)}</a>`).join("")}
-    </div>
-  </section>
+  <div class="socials-card">${ME.socials.map(s => `
+    <a class="card social-tile st-${esc(s.icon)}" href="${esc(s.url)}" target="_blank" rel="noopener">
+      <span class="st-icon">${iconHtml(s.icon)}</span>
+      <span class="st-text"><b>${esc(s.name)}</b><span class="st-go">${esc(s.action || "Відкрити")} →</span></span>
+    </a>`).join("")}
+  </div>
  </aside>
  <div class="content">
   <div class="cta-row">
