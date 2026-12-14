@@ -118,17 +118,56 @@
   .placeholder { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: #bbb; }
   .placeholder a { color: var(--accent); }
   .hidden { display: none !important; }
-  .news-btn {
-    display: flex; align-items: center; gap: 16px; padding: 22px 24px; border-radius: 16px; text-decoration: none; color: #fff;
-    background: radial-gradient(circle at 15% 0%, #d42a33 0%, #8e1418 50%, #3a080a 100%);
-    border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(183,28,28,.25); transition: transform .15s, box-shadow .15s;
+  /* великі кнопки: Донатік і Ігрові новини */
+  .cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .cta {
+    position: relative; overflow: hidden; isolation: isolate; border-radius: 18px; padding: 20px 20px 18px; min-height: 168px;
+    display: flex; flex-direction: column; gap: 6px; text-decoration: none; transition: transform .15s, box-shadow .15s;
   }
-  .news-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(183,28,28,.4); }
-  .news-btn .nb-icon { font-size: 2.2rem; line-height: 1; }
-  .news-btn .nb-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-  .news-btn b { font-size: 1.35rem; }
-  .news-btn small { color: rgba(255,255,255,.8); font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .news-btn .nb-arrow { font-size: 1.6rem; font-weight: 700; }
+  .cta:hover { transform: translateY(-3px); }
+  .cta .ico {
+    width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem; margin-bottom: 6px; flex-shrink: 0;
+  }
+  .cta .ico svg { width: 28px; height: 28px; }
+  .cta .bg-ico { position: absolute; right: -18px; bottom: -26px; font-size: 120px; line-height: 1; opacity: .22; transform: rotate(-14deg); z-index: -1; pointer-events: none; }
+  .cta .bg-ico svg { width: 130px; height: 130px; display: block; }
+  .cta b { font-size: 1.35rem; line-height: 1.2; }
+  .cta small {
+    font-size: .9rem; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .cta .go { margin-top: auto; align-self: flex-start; padding: 7px 16px; border-radius: 999px; font-weight: 700; font-size: .9rem; }
+  .cta.donate {
+    color: #3a2600; background: linear-gradient(135deg, #fff08a 0%, #ffd43b 35%, #ffb300 75%, #f59f00 100%);
+    box-shadow: 0 8px 24px rgba(255, 179, 0, .28);
+  }
+  .cta.donate:hover { box-shadow: 0 12px 32px rgba(255, 179, 0, .45); }
+  .cta.donate .ico { background: #fff; box-shadow: 0 4px 12px rgba(160, 90, 0, .25); }
+  .cta.donate small { color: rgba(58, 38, 0, .8); }
+  .cta.donate .go { background: #3a2600; color: #ffd43b; }
+  .cta.donate::after { /* блиск */
+    content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; z-index: -1;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
+    transform: skewX(-18deg); animation: shine 4.5s ease-in-out infinite;
+  }
+  @keyframes shine { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+  .cta.news {
+    color: #fff; background: radial-gradient(circle at 15% 0%, #d42a33 0%, #8e1418 50%, #3a080a 100%);
+    border: 1px solid rgba(255,255,255,.1); box-shadow: 0 8px 24px rgba(183, 28, 28, .28);
+  }
+  .cta.news:hover { box-shadow: 0 12px 32px rgba(183, 28, 28, .45); }
+  .cta.news .ico { background: rgba(255,255,255,.14); }
+  .cta.news small { color: rgba(255,255,255,.82); }
+  .cta.news .go { background: rgba(255,255,255,.16); color: #fff; }
+  @media (max-width: 480px) {
+    .cta-row { gap: 12px; }
+    .cta { padding: 16px 14px 14px; min-height: 172px; }
+    .cta .ico { width: 42px; height: 42px; font-size: 1.4rem; }
+    .cta b { font-size: 1.12rem; }
+    .cta small { font-size: .8rem; -webkit-line-clamp: 3; }
+    .cta .go { padding: 6px 12px; font-size: .82rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .cta.donate::after { animation: none; display: none; } }
   .card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 12px; }
   .card-head h2 { white-space: nowrap; }
   .card-head h2 { margin-bottom: 0; }
@@ -179,6 +218,7 @@ const ME = {
   // Розклад стрімів. Коли з'явиться — впиши, напр.: ["Понеділок", "20:00"], ["Середа", "20:00"]
   schedule: [],
   scheduleNote: "Зараз, на жаль, стрімити за розкладом неможливо через постійні відключення світла. Тому слідкуйте за новинами в Telegram-каналі або сповіщеннями на Twitch та YouTube.",
+  donate: "https://piko.donatik.ua", // посилання для великої жовтої кнопки «Донатік»
   goatcounter: "piko",          // код статистики на goatcounter.com (порожньо — вимкнути лічильник)
   snow: true,                   // новорічні сніжинки: true — є, false — прибрати
   telegram: "piko_ua",          // Telegram-канал (для блоку новин)
@@ -240,11 +280,22 @@ document.getElementById("app").innerHTML = `
   </section>
  </aside>
  <div class="content">
-  <a class="news-btn" href="news.html">
-    <span class="nb-icon">🎮</span>
-    <span class="nb-text"><b>Ігрові новини</b><small id="news-btn-sub">Свіжі новини зі світу ігор українською</small></span>
-    <span class="nb-arrow">→</span>
-  </a>
+  <div class="cta-row">
+    <a class="cta donate" href="${esc(ME.donate)}" target="_blank" rel="noopener">
+      <span class="bg-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="${ICONS.donate.d}"/></svg></span>
+      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e53935" d="${ICONS.donate.d}"/></svg></span>
+      <b>Донатік</b>
+      <small>Підтримай мої стріми 💛</small>
+      <span class="go">Задонатити →</span>
+    </a>
+    <a class="cta news" href="news.html">
+      <span class="bg-ico">🎮</span>
+      <span class="ico">🎮</span>
+      <b>Ігрові новини</b>
+      <small id="news-btn-sub">Свіжі новини зі світу ігор українською</small>
+      <span class="go">Читати →</span>
+    </a>
+  </div>
   <section class="card">
     <h2>📅 Розклад стрімів</h2>
     ${ME.schedule.length ? `<ul class="schedule">${ME.schedule.map(([d,t]) => `<li><span>${esc(d)}</span><b>${esc(t)}</b></li>`).join("")}</ul>` : ""}
