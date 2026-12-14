@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 YT_HANDLE = os.environ.get("YT_HANDLE", "piko_ua")
 YT_CHANNEL_ID = os.environ.get("YT_CHANNEL_ID", "")  # можна вписати вручну, якщо треба
 TWITCH = os.environ.get("TWITCH_CHANNEL", "piko_ua")
+TELEGRAM = os.environ.get("TELEGRAM_CHANNEL", "piko_ua")
+TELEGRAM_POSTS = 3
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
@@ -100,11 +102,28 @@ def twitch_live(channel):
     return parse_twitch_live(get(f"https://www.twitch.tv/{channel}"))
 
 
+def parse_telegram_posts(html, channel, limit=TELEGRAM_POSTS):
+    """Повертає номери останніх постів каналу (новіші першими) з публічної сторінки t.me/s/…"""
+    posts = []
+    for m in re.finditer(r'<div class="tgme_widget_message([^"]*)"[^>]*data-post="([^"/]+)/(\d+)"', html):
+        classes, ch, num = m.groups()
+        if "service_message" in classes or ch.lower() != channel.lower():
+            continue
+        posts.append(int(num))
+    posts = sorted(set(posts), reverse=True)[:limit]
+    return [f"{channel}/{n}" for n in posts]
+
+
+def telegram_posts(channel):
+    return parse_telegram_posts(get(f"https://t.me/s/{channel}"), channel)
+
+
 def main(out_path):
     cid = YT_CHANNEL_ID or safe(resolve_channel_id, YT_HANDLE)
     latest = safe(latest_long_video, cid) if cid else None
     live_id = safe(youtube_live, cid) if cid else None
     tw = safe(twitch_live, TWITCH)
+    tg = safe(telegram_posts, TELEGRAM)
     status = {
         "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "youtube": {
@@ -114,6 +133,7 @@ def main(out_path):
             "liveVideoId": live_id,
         },
         "twitch": {"channel": TWITCH, "isLive": tw},  # None = не вдалося перевірити
+        "telegram": {"channel": TELEGRAM, "posts": tg or []},
     }
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(status, f, ensure_ascii=False, indent=2)

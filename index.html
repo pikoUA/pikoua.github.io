@@ -3,7 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Про мене</title>
+<title>PIKO — стрімер</title>
+<meta name="description" content="Дмитро (PIKO) — стрімер і автор контенту з Дніпра. Стріми на Twitch і YouTube, усі соцмережі та новини в одному місці.">
+<meta name="theme-color" content="#b71c1c">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="canonical" href="https://pikoua.github.io/">
+<!-- прев'ю посилання в Telegram, Discord, Viber, Facebook -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PIKO">
+<meta property="og:url" content="https://pikoua.github.io/">
+<meta property="og:title" content="PIKO — стрімер">
+<meta property="og:description" content="Стріми на Twitch і YouTube, усі соцмережі та новини в одному місці. Заходь, буде весело!">
+<meta property="og:image" content="https://pikoua.github.io/avatar.png">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Логотип PIKO">
+<meta property="og:locale" content="uk_UA">
+<meta name="twitter:card" content="summary">
 <style>
   :root {
     --bg: #0f1115; --card: #181b22; --text: #e9ecf1; --muted: #9aa3b2;
@@ -96,6 +113,12 @@
   .placeholder { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: #bbb; }
   .placeholder a { color: var(--accent); }
   .hidden { display: none !important; }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .card-head h2 { margin-bottom: 0; }
+  .head-link { color: #26A5E4; text-decoration: none; font-weight: 600; font-size: .92rem; white-space: nowrap; }
+  .head-link:hover { text-decoration: underline; }
+  .tg-posts { display: flex; flex-direction: column; gap: 12px; }
+  .tg-posts iframe { width: 100% !important; min-width: 0 !important; border-radius: 12px; }
   .schedule { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
   .schedule li { display: flex; justify-content: space-between; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; }
   .notice {
@@ -135,6 +158,7 @@ const ME = {
   schedule: [],
   scheduleNote: "Зараз, на жаль, стрімити за розкладом неможливо через постійні відключення світла. Тому слідкуйте за новинами в Telegram-каналі або сповіщеннями на Twitch та YouTube.",
   snow: true,                   // новорічні сніжинки: true — є, false — прибрати
+  telegram: "piko_ua",          // Telegram-канал (для блоку новин)
   twitch: "piko_ua",            // нік на Twitch
   twitchOfflineImage: "",       // своя картинка, коли Twitch не в ефірі (напр. "offline.png"); порожньо — логотип
   youtube: "piko_ua",           // нік на YouTube (без @)
@@ -160,7 +184,6 @@ const ICONS = {
 const iconHtml = (name) => ICONS[name]
   ? `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="${ICONS[name].color}" d="${ICONS[name].d}"/></svg>`
   : esc(name);
-document.title = ME.name;
 document.getElementById("app").innerHTML = `
  <aside class="side">
   <header class="card">
@@ -189,6 +212,13 @@ document.getElementById("app").innerHTML = `
     <h2>📅 Розклад стрімів</h2>
     ${ME.schedule.length ? `<ul class="schedule">${ME.schedule.map(([d,t]) => `<li><span>${esc(d)}</span><b>${esc(t)}</b></li>`).join("")}</ul>` : ""}
     ${ME.scheduleNote ? `<div class="notice">⚡ ${esc(ME.scheduleNote)}</div>` : ""}
+  </section>
+  <section class="card hidden" id="tg-card">
+    <div class="card-head">
+      <h2>📢 Новини з Telegram</h2>
+      <a class="head-link" href="https://t.me/${esc(ME.telegram)}" target="_blank" rel="noopener">Підписатись →</a>
+    </div>
+    <div class="tg-posts" id="tg-posts"></div>
   </section>
   <section class="card">
     <h2 id="tw-title">🟣 Twitch</h2>
@@ -306,9 +336,35 @@ async function loadStatus() {
     liveCard.classList.add("hidden");
   }
 
+  renderTelegram((st && st.telegram && st.telegram.posts) || []);
+
   // запасний статус Twitch, поки плеєр не завантажився
   if (st && st.twitch && st.twitch.isLive && !document.getElementById("tw-badge").classList.contains("live")) setTwitchLive(true);
 }
+// Telegram: останні пости каналу через офіційний віджет Telegram
+let lastTgKey = "";
+function renderTelegram(posts) {
+  const card = document.getElementById("tg-card");
+  const key = posts.join(",");
+  if (!posts.length || !online) { card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  if (key === lastTgKey) return;
+  lastTgKey = key;
+  const box = document.getElementById("tg-posts");
+  box.innerHTML = "";
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  for (const post of posts) {
+    const sc = document.createElement("script");
+    sc.async = true;
+    sc.src = "https://telegram.org/js/telegram-widget.js?22";
+    sc.dataset.telegramPost = post;
+    sc.dataset.width = "100%";
+    sc.dataset.userpic = "true";
+    if (dark) sc.dataset.dark = "1";
+    box.appendChild(sc);
+  }
+}
+
 loadStatus();
 setInterval(loadStatus, 2 * 60 * 1000); // сторінка сама перевіряє оновлення кожні 2 хв
 
