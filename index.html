@@ -418,7 +418,11 @@ setInterval(loadStatus, 2 * 60 * 1000); // сторінка сама перев�
   document.body.appendChild(sc);
   async function show() {
     try {
-      const r = await fetch(`${base}/counter/TOTAL.json`);
+      // GoatCounter кешує відповідь на ~4 години. Щоб цифра була свіжою, кожні 10 хв
+      // питаємо з іншою датою початку (усі дати — до запуску сайту, тож рахуються всі перегляди).
+      const slot = Math.floor(Date.now() / 600000) % 3000;
+      const start = new Date(Date.UTC(2026, 11, 13) - slot * 86400000).toISOString().slice(0, 10);
+      const r = await fetch(`${base}/counter/TOTAL.json?start=${start}`);
       if (!r.ok) return;
       const d = await r.json();
       if (d && d.count != null) {
